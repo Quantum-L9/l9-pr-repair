@@ -22,7 +22,7 @@ def utc_now() -> datetime:
     return datetime.now(tz=UTC)
 
 
-class ExecutionMode(str, Enum):
+class ExecutionMode(str, Enum):  # noqa: UP042, RUF100  # StrEnum would change str()/format()
     dry_run = "dry_run"
     propose_only = "propose_only"
     repair_and_verify = "repair_and_verify"
@@ -30,21 +30,21 @@ class ExecutionMode(str, Enum):
     learn_only = "learn_only"
 
 
-class SourceName(str, Enum):
+class SourceName(str, Enum):  # noqa: UP042, RUF100  # StrEnum would change str()/format()
     agent_review = "agent_review"
     github_checks = "github_checks"
     github_review_comments = "github_review_comments"
     github_issue_comments = "github_issue_comments"
 
 
-class ReviewDisposition(str, Enum):
+class ReviewDisposition(str, Enum):  # noqa: UP042, RUF100  # StrEnum would change str()/format()
     """How the upstream agent review routed a finding."""
 
     autofix = "autofix"
     manual_review = "manual_review"
 
 
-class TierLevel(str, Enum):
+class TierLevel(str, Enum):  # noqa: UP042, RUF100  # StrEnum would change str()/format()
     t0 = "T0"
     t1 = "T1"
     t2 = "T2"
@@ -53,7 +53,7 @@ class TierLevel(str, Enum):
     t5 = "T5"
 
 
-class Severity(str, Enum):
+class Severity(str, Enum):  # noqa: UP042, RUF100  # StrEnum would change str()/format()
     low = "low"
     medium = "medium"
     high = "high"
