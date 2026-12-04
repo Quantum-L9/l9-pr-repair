@@ -1,0 +1,22 @@
+{
+  "schema": "l9.core-stamp/v2",
+  "core": {
+    "repository": "Quantum-L9/l9-ci-core",
+    "revision": "e59d14cb153bb84a08267ff907baf1a95772092d"
+  },
+  "profile": "python",
+  "files": {
+    ".l9/repo-workflow.json": "sha256:27615348430c274f76a41d8083b65f544f1a87f54584eeeb625438a4f219b132",
+    "Makefile": "sha256:7ac0aec8e961d2b755fc6eb3fd89a7811b04795e2bad8b9265601ebe83722b8b"
+  },
+  "inherited": [
+    ".gitleaks.toml",
+    ".pre-commit-config.yaml",
+    ".python-version",
+    "mypy.ini",
+    "pytest.ini",
+    "requirements-ci.txt",
+    "ruff.toml",
+    "uv.toml"
+  ]
+}

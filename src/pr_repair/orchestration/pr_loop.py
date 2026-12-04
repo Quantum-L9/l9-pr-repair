@@ -25,7 +25,7 @@ from pr_repair.runtime.pr_state_store import CIStatus, PRRepairState, PRStateSto
 from pr_repair.types import Finding, PRRef, RepairExecution, RepairPlan
 
 
-class PRLoopState(str, Enum):
+class PRLoopState(str, Enum):  # noqa: UP042, RUF100  # StrEnum would change str()/format()
     waiting_for_signals = "waiting_for_signals"
     ready_to_repair = "ready_to_repair"
     repair_planned = "repair_planned"
@@ -37,7 +37,7 @@ class PRLoopState(str, Enum):
     max_attempts_reached = "max_attempts_reached"
 
 
-class TerminalBlocker(str, Enum):
+class TerminalBlocker(str, Enum):  # noqa: UP042, RUF100  # StrEnum would change str()/format()
     approval_gate_denied = "approval_gate_denied"
     fork_pr_detected = "fork_pr_detected"
     failed_tests_after_max_attempts = "failed_tests_after_max_attempts"

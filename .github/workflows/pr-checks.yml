@@ -38,7 +38,7 @@ jobs:
     name: Lint / Types / Tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
       - name: Install uv
         # SHA-pinned: a mutable tag lets the action's owner change what runs
@@ -67,11 +67,11 @@ jobs:
         run: uv run --no-sync --no-build mypy src/ --strict
 
       - name: Pytest (blocking gate) with coverage
-        run: uv run --no-sync --no-build pytest -q --cov=src/pr_repair --cov-report=xml --cov-report=term-missing
+        run: PYTEST_ADDOPTS="--cov=src/pr_repair --cov-report=xml --cov-report=term-missing" uv run --no-sync --no-build make test-fast
 
       - name: Upload coverage.xml
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: coverage
           path: coverage.xml
@@ -84,7 +84,7 @@ jobs:
     if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           fetch-depth: 0
       - name: Detect Sonar configuration
@@ -102,7 +102,7 @@ jobs:
           fi
       - name: Download coverage.xml
         if: steps.sonarcfg.outputs.configured == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           name: coverage
           # Extract into the repo root so sonar.python.coverage.reportPaths=coverage.xml
