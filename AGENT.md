@@ -32,8 +32,8 @@ applied repair runs `make agent-check` and is **rolled back on failure**.
 After a review tool finishes on a PR, a tool-aligned adapter reads its findings,
 normalizes them into the canonical payload, routes them (deterministic vs LLM by
 the fix matrix), fixes or proposes, and **replies + resolves the thread**. Secrets
-(GitGuardian) are never auto-patched — the bot justifies and leaves the thread for
-human rotation.
+are not a review-thread tool: Core's org-wide gitleaks check scans them, and a
+leaked credential is rotated by a human.
 
 ### key_module_map (actuation layer)
 
@@ -41,7 +41,7 @@ human rotation.
 | --- | --- |
 | `server/github_webhook.py` | Normalize events; attribute originating tool (`NormalizedPREvent.tool`) |
 | `tools/base.py` | `ToolAdapter` protocol + suggestion/thread helpers |
-| `tools/{copilot,coderabbit,sonar,gitguardian}.py` | Concrete per-tool adapters (own login/slug/shape) |
+| `tools/{copilot,coderabbit,sonar}.py` | Concrete per-tool adapters (own login/slug/shape) |
 | `tools/registry.py` | Event → adapter, gated by `config.enabled_tools` |
 | `tools/responder.py` | Reply "Fixed"/proposal/justification + resolve (connector only) |
 | `routing/fix_matrix.py` + `contracts/fix_matrix.yaml` | `(tool, rule_id\|tag\|category, complexity) → FixStrategy` |

@@ -1,6 +1,5 @@
 from pr_repair.server.github_webhook import NormalizedPREvent
 from pr_repair.tools.coderabbit import CodeRabbitAdapter
-from pr_repair.tools.gitguardian import GitGuardianAdapter
 from pr_repair.tools.registry import adapter_for_event
 from pr_repair.tools.sonar import SonarAdapter
 from pr_repair.types import PRRef
@@ -97,22 +96,6 @@ def test_sonar_secrets_rule_is_security() -> None:
     assert findings[0]["category"] == "security_issue"
 
 
-# --- GitGuardian --------------------------------------------------------------
-
-
-def test_gitguardian_is_critical_security_and_manual() -> None:
-    adapter = GitGuardianAdapter()
-    body = "A generic API key was found in this file."
-    findings = adapter.to_payload_findings(
-        adapter.read_findings(_pr(), _Conn([_thread("gitguardian[bot]", body)]))
-    )
-    f = findings[0]
-    assert f["category"] == "security_issue"
-    assert f["severity"] == "critical"
-    assert f["_disposition"] == "manual_review"  # secrets are never auto-patched
-    assert "secret" in f["tags"]
-
-
 # --- Registry gating ----------------------------------------------------------
 
 
@@ -122,8 +105,7 @@ def test_registry_gates_by_enabled_tools() -> None:
     assert isinstance(
         adapter_for_event(_event("coderabbit"), enabled={"coderabbit"}), CodeRabbitAdapter
     )
-    assert isinstance(
-        adapter_for_event(_event("gitguardian"), enabled={"gitguardian"}), GitGuardianAdapter
-    )
+    # GitGuardian is retired (secret scanning is Core's gitleaks check): no adapter.
+    assert adapter_for_event(_event("gitguardian"), enabled={"gitguardian"}) is None
     # no gate -> all registered adapters resolve
     assert adapter_for_event(_event("sonarcloud")) is not None

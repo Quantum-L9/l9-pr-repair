@@ -18,7 +18,6 @@ from pr_repair.server.github_webhook import NormalizedPREvent
 from pr_repair.tools.base import ToolAdapter
 from pr_repair.tools.coderabbit import CodeRabbitAdapter
 from pr_repair.tools.copilot import CopilotAdapter
-from pr_repair.tools.gitguardian import GitGuardianAdapter
 from pr_repair.tools.sonar import SonarAdapter
 
 # Concrete adapters, keyed by their canonical tool name.
@@ -26,7 +25,6 @@ _ADAPTERS: dict[str, ToolAdapter] = {
     CopilotAdapter.tool_name: CopilotAdapter(),
     CodeRabbitAdapter.tool_name: CodeRabbitAdapter(),
     SonarAdapter.tool_name: SonarAdapter(),
-    GitGuardianAdapter.tool_name: GitGuardianAdapter(),
 }
 
 

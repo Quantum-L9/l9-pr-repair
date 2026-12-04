@@ -21,7 +21,7 @@ Also runnable as a module: `python -m pr_repair.review_ingest ...`.
 
 - `--event-path <file>` — **live mode.** The GitHub Actions event JSON
   (`pull_request_review`). The entrypoint detects the originating review tool
-  (Copilot / CodeRabbit / SonarCloud / GitGuardian), fetches that tool's
+  (Copilot / CodeRabbit / SonarCloud), fetches that tool's
   *unresolved* threads via the GitHub API (`GITHUB_TOKEN` required), normalizes
   them through the matching adapter, and writes the payload.
 - `--context <file>` — **offline mode.** A captured
@@ -89,7 +89,7 @@ these as repo variables (`PR_REPAIR_TOOL_<NAME>`) on the ingest step.
 |------|--------------------------|---------------|--------|
 | **Copilot** | inline **review threads** (`copilot-pull-request-reviewer`) | review threads | **Confirmed** — enabled by default; locked by `copilot_review_context.json` |
 | **SonarCloud** | **issue-comment** Quality-Gate summary (`sonarqubecloud[bot]`), no inline threads | review threads | **Disabled** — summary is not per-issue actionable (no path/line/rule). Needs SonarCloud PR inline decoration confirmed before enabling. Evidence: `sonar_issue_comment.json` |
-| **GitGuardian** | none — the ggshield job is removed; Core gitleaks is the secret scan | review threads | **Disabled** |
+| **GitGuardian** | retired — Core's org-wide gitleaks check is the secret scan | — | **Removed** (adapter deleted; issue #93) |
 | **CodeRabbit** | not installed in scope | review threads | **Disabled / Unknown** — no live source to confirm |
 
 To enable a tool for a repo: confirm its inline-review-thread shape against a

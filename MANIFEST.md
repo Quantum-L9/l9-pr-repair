@@ -1,6 +1,6 @@
 # Consolidated Manifest
 
-Files: 227
+Files: 226
 
 ## Contents
 
@@ -157,7 +157,6 @@ Files: 227
 - `src/pr_repair/tools/base.py`
 - `src/pr_repair/tools/coderabbit.py`
 - `src/pr_repair/tools/copilot.py`
-- `src/pr_repair/tools/gitguardian.py`
 - `src/pr_repair/tools/registry.py`
 - `src/pr_repair/tools/responder.py`
 - `src/pr_repair/tools/sonar.py`
