@@ -1,1 +1,1 @@
-from pr_repair.repair.repair_executor import *  # compatibility re-export
+from pr_repair.repair.repair_executor import *  # noqa: F403, RUF100  # compatibility re-export
