@@ -51,3 +51,7 @@ htmlcov/
 
 # uv
 .venv/
+
+# Runtime material Core writes into the workspace before the verification
+# phases run. It is not repository content.
+.l9/runtime/

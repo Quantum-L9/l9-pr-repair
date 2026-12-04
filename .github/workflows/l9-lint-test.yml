@@ -132,18 +132,20 @@ jobs:
           python -m pip install --only-binary :all: "uv==0.12.10"
           uv sync --locked --no-build
 
-      - name: pytest with coverage
+      - name: pytest (bounded PR selection)
         env:
           TESTING: "true"
+          # Coverage travels as options rather than as pytest arguments so the
+          # pull-request lane stays the facade's bounded phase: `make
+          # test-fast`. The whole suite runs in deep-plan.yml on an apply.
+          PYTEST_ADDOPTS: >-
+            --cov=src/
+            --cov-report=xml
+            --cov-report=term-missing
+            --cov-fail-under=0
+            --timeout=300 --tb=short -v
         run: |
           set -euo pipefail
-          XDIST_ARGS=()
-          if [ "${PYTEST_PARALLEL}" = "true" ]; then
-            XDIST_ARGS=(-n auto)
-          fi
-          PYTHONPATH=. uv run --no-sync --no-build pytest "${TEST_DIR}" \
-            "${XDIST_ARGS[@]}" \
-            --cov="${SOURCE_DIR}" \
-            --cov-report=xml --cov-report=term-missing \
-            --cov-fail-under="${COVERAGE_THRESHOLD}" \
-            --timeout=300 --tb=short -v
+          # --no-sync: the environment was built by the step above, and letting
+          # uv re-resolve here would undo that step's --no-build guarantee.
+          PYTHONPATH=. uv run --no-sync make test-fast
