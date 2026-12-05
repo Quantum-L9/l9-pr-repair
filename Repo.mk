@@ -62,7 +62,7 @@ repo-setup: ## Install the pinned uv (when Core provides it), sync the locked en
 	@echo "executed CI tool versions ($(BIN)):"
 	@"$(BIN)/ruff" --version
 	@"$(BIN)/mypy" --version
-	@"$(BIN)/pytest" --version
+	@"$(BIN)/python" -B -c "import pytest; print('pytest', pytest.__version__)"
 
 repo-validate: ## The package imports and its shipped contracts parse
 	@PYTHONPATH=src "$(BIN)/python" -B -c "import pr_repair.cli"
@@ -75,11 +75,11 @@ repo-check: ## Ruff lint and format check over src/
 	@"$(BIN)/ruff" format --check src
 
 repo-test-fast: ## Bounded pull-request test selection
-	@"$(BIN)/pytest" --version
+	@"$(BIN)/python" -B -c "import pytest; print('pytest', pytest.__version__)"
 	@PYTHONPATH=src "$(BIN)/pytest" -q -p no:cacheprovider tests/unit tests/security tests/compliance
 
 repo-test: ## Whole pytest suite
-	@"$(BIN)/pytest" --version
+	@"$(BIN)/python" -B -c "import pytest; print('pytest', pytest.__version__)"
 	@PYTHONPATH=src "$(BIN)/pytest" -q -p no:cacheprovider
 
 # Operator entry points for the PR repair CLI (unchanged from the previous
