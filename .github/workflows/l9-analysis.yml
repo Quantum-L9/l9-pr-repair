@@ -12,11 +12,13 @@
 name: L9 Analysis
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 env:
   L9_CORE_REF: "0894c11c69ea6cd1890c09fc905b76ff6dca206e"
-  L9_PROFILE: "pr_fast"
+  L9_PROFILE: ${{ github.event_name == 'push' && 'merge' || 'pr_fast' }}
   L9_MATRIX_ID: "pr-semgrep"
 
 # Workflow-level default is read-only. `checks: write` is declared by the jobs
@@ -230,7 +232,7 @@ jobs:
       contents: read
     with:
       artifact-name: ${{ needs.analyze.outputs.artifact-name }}
-      profile: pr_fast
+      profile: ${{ github.event_name == 'push' && 'merge' || 'pr_fast' }}
       mode: ${{ needs.analyze.outputs.mode }}
       provider: semgrep
       matrix-id: pr-semgrep
