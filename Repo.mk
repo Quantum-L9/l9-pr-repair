@@ -16,8 +16,18 @@
 # (ruff.toml, pytest.ini, uv.toml, requirements-ci.txt, ...) materialized into
 # the workspace, so every recipe resolves the environment it needs rather than
 # relying on state a previous phase exported. requirements-ci.txt carries
-# Core's uv pin; it is installed when present (Core CI) and is absent from a
-# plain checkout, where an existing uv is used.
+# Core's toolchain lock (uv, ruff, mypy, pytest, ...); it is installed when
+# present (Core CI) and is absent from a plain checkout, where an existing uv is
+# used.
+#
+# Executed-version alignment: the phases run ruff, mypy and pytest from .venv,
+# which `uv sync` builds from uv.lock, and uv.lock may resolve a different
+# version than Core's lock. So, when requirements-ci.txt is present, setup then
+# installs exactly those three tools into .venv constrained by it (`-c`): Core's
+# pin wins in the environment the checks use, the product's own dependency
+# constraints in pyproject.toml are untouched, and a Core lock bump needs no
+# change here. A requirements-ci.txt that stops pinning one of them fails setup
+# rather than installing it unpinned. Setup prints the executed versions.
 #
 # The project has no build system, so uv does not install pr_repair into the
 # environment; Core's pytest.ini has no `pythonpath`, so the test recipes put
@@ -26,12 +36,13 @@
 PYTHON ?= python3
 VENV := $(CURDIR)/.venv
 BIN := $(VENV)/bin
+CI_TOOLS := ruff mypy pytest
 export PYTHONDONTWRITEBYTECODE := 1
 
 .PHONY: repo-setup repo-validate repo-check repo-test-fast repo-test
 .PHONY: pr-fix pr-fix-dry pr-fix-propose pr-fix-verify pr-fix-learn
 
-repo-setup: ## Install the pinned uv (when Core provides it) and sync the locked environment
+repo-setup: ## Install the pinned uv (when Core provides it), sync the locked environment, align the CI tools to Core's lock
 	@if [ -f requirements-ci.txt ]; then \
 		"$(PYTHON)" -m pip install --quiet --only-binary :all: -r requirements-ci.txt; \
 	fi
@@ -40,6 +51,18 @@ repo-setup: ## Install the pinned uv (when Core provides it) and sync the locked
 	else \
 		uv sync --locked --no-build; \
 	fi
+	@if [ -f requirements-ci.txt ]; then \
+		for tool in $(CI_TOOLS); do \
+			grep -Eq "^$$tool==" requirements-ci.txt \
+				|| { echo "requirements-ci.txt does not pin $$tool" >&2; exit 1; }; \
+		done; \
+		"$(PYTHON)" -m uv pip install --quiet --only-binary :all: \
+			--python "$(BIN)/python" -c requirements-ci.txt $(CI_TOOLS); \
+	fi
+	@echo "executed CI tool versions ($(BIN)):"
+	@"$(BIN)/ruff" --version
+	@"$(BIN)/mypy" --version
+	@"$(BIN)/pytest" --version
 
 repo-validate: ## The package imports and its shipped contracts parse
 	@PYTHONPATH=src "$(BIN)/python" -B -c "import pr_repair.cli"
@@ -47,13 +70,16 @@ repo-validate: ## The package imports and its shipped contracts parse
 	@"$(BIN)/python" -B -c "import pathlib, yaml; yaml.safe_load(pathlib.Path('contracts/fix_matrix.yaml').read_text(encoding='utf-8'))"
 
 repo-check: ## Ruff lint and format check over src/
+	@"$(BIN)/ruff" --version
 	@"$(BIN)/ruff" check src
 	@"$(BIN)/ruff" format --check src
 
 repo-test-fast: ## Bounded pull-request test selection
+	@"$(BIN)/pytest" --version
 	@PYTHONPATH=src "$(BIN)/pytest" -q -p no:cacheprovider tests/unit tests/security tests/compliance
 
 repo-test: ## Whole pytest suite
+	@"$(BIN)/pytest" --version
 	@PYTHONPATH=src "$(BIN)/pytest" -q -p no:cacheprovider
 
 # Operator entry points for the PR repair CLI (unchanged from the previous
