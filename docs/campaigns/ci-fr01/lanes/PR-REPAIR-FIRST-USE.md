@@ -158,3 +158,43 @@ Either option still yields a patch only when a review carries a
 Before activating either, confirm the repository variable
 `PR_REPAIR_ENABLED` is `true` (operator: `gh variable list -R
 Quantum-L9/l9-pr-repair`); the session proxy cannot read Actions variables.
+
+## Re-opened: Option A implemented (operator decision, 2026-12-09)
+
+The operator did not accept deferring the trigger incompatibility. The CTO
+re-opened lane D for Option A only, narrowed to authenticated reviews from
+enabled tools. Option B (human reviews) is not implemented: humans stay
+skipped exactly as before. Dry-run boundary unchanged: no push
+(`PR_FIX_ALLOW_PUSH: '0'`), comments off, write ceiling T1, no new adapter, no
+LLM change.
+
+Predicates changed:
+
+| Gate | Where | Before | After |
+|---|---|---|---|
+| State gate | `.github/workflows/pr-repair.yml`, job `if:` | `review.state != 'commented'` | `review.state != 'commented'` **or** (`review.user.type == 'Bot'` **and** login ends with `[bot]` **and** login matches an enabled tool: `copilot` with `PR_REPAIR_TOOL_COPILOT` (default `'1'`), `coderabbit` with `PR_REPAIR_TOOL_CODERABBIT == '1'`, `sonar` with `PR_REPAIR_TOOL_SONARCLOUD == '1'`) |
+| Ingest attribution | `src/pr_repair/server/github_webhook.py`, `detect_tool` (review branch) and new `_is_github_app_account` | any review login containing a tool name | only a GitHub App account (`[bot]` login suffix, which GitHub reserves for apps, and `type == 'Bot'` when present) |
+
+The ingest change narrows, never widens: a person whose login contains a tool
+name (e.g. `copilot-fan`) was attributed to that tool before and is refused
+now. Genuine Copilot reviews were never refused at ingest; only the state
+gate stopped them.
+
+Tests:
+
+- `tests/compliance/test_pr_repair_review_admission.py` evaluates the
+  workflow's own `if:` expression. The Copilot and enabled-CodeRabbit
+  admission tests fail against `4a05eb0` and pass with the fix. Refusals
+  checked: human `commented`, lookalike human login, a `[bot]` login not typed
+  `Bot`, a non-tool app (Codex), a tool whose variable is off, Copilot
+  disabled, master switch off, fork PR. Approve and request-changes reviews
+  keep their existing admission.
+- `tests/unit/test_review_ingest_admission.py`: the unauthenticated-reviewer
+  refusals (3 cases) fail against `4a05eb0` and pass with the fix. Also
+  covered: a genuine Copilot `commented` review produces a schema-valid
+  payload (this passes on `4a05eb0` too, since ingest never blocked Copilot),
+  a non-enabled app and a human review are skipped.
+
+Residual risk, unchanged by this change: the Copilot adapter's thread filter
+(`src/pr_repair/tools/copilot.py`) still matches thread comment authors by
+login substring, since the GraphQL query returns no account type.

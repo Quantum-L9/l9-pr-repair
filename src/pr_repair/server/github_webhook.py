@@ -67,7 +67,10 @@ def detect_tool(event_name: str, payload: dict[str, Any]) -> str | None:
     """
     candidates: list[str] = []
     review = payload.get("review")
-    if isinstance(review, dict):
+    if isinstance(review, dict) and _is_github_app_account(review.get("user")):
+        # A review is attributed to a tool only when GitHub itself identifies
+        # the author as an app account. A person's login that merely contains
+        # a tool name (e.g. "copilot-fan") is not a tool.
         candidates.append(_login(review.get("user")))
     for key in ("check_run", "check_suite", "workflow_run"):
         node = payload.get(key)
@@ -85,6 +88,22 @@ def detect_tool(event_name: str, payload: dict[str, Any]) -> str | None:
 
 def _login(user: Any) -> str:
     return str(user.get("login", "")) if isinstance(user, dict) else ""
+
+
+def _is_github_app_account(user: Any) -> bool:
+    """True when GitHub's own identity marks ``user`` as an app (bot) account.
+
+    GitHub reserves the ``[bot]`` login suffix for GitHub Apps (a user login
+    cannot contain brackets), and the event's ``user.type`` is ``"Bot"`` for
+    them. Both are GitHub-asserted, not reviewer-chosen. ``type``, when the
+    payload carries it, must agree.
+    """
+    if not isinstance(user, dict):
+        return False
+    if not _login(user).lower().endswith("[bot]"):
+        return False
+    account_type = user.get("type")
+    return account_type is None or account_type == "Bot"
 
 
 class WebhookSignatureError(ValueError):

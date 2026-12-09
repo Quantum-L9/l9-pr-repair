@@ -70,11 +70,35 @@ jobs:
     name: Deterministic PR repair (dry-run by default)
     runs-on: ubuntu-latest
     # Guardrails: armed only by explicit repo variable, same-repo PRs only, and
-    # not for bare "commented" reviews (no approve/request-changes signal).
+    # not for bare "commented" reviews (no approve/request-changes signal) --
+    # except a "commented" review authored by an ENABLED review tool. Review
+    # tools (Copilot always) submit their findings as "commented" reviews, so
+    # without this exception no tool review could ever reach the pipeline.
+    # The author must be a GitHub App account as GitHub itself asserts it
+    # (user.type 'Bot' and the reserved '[bot]' login suffix), and its login
+    # must match an enabled tool, mirroring the PR_FIX_TOOL_* gate on the
+    # ingest step below (Copilot on by default; others only when their
+    # variable is '1'). Any other bot, and every human "commented" review,
+    # is still skipped. Ingest re-checks the same identity
+    # (pr_repair.server.github_webhook.detect_tool).
     if: >-
       vars.PR_REPAIR_ENABLED == 'true'
       && github.event.pull_request.head.repo.full_name == github.repository
-      && github.event.review.state != 'commented'
+      && (
+        github.event.review.state != 'commented'
+        || (
+          github.event.review.user.type == 'Bot'
+          && endsWith(github.event.review.user.login, '[bot]')
+          && (
+            (contains(github.event.review.user.login, 'copilot')
+              && (vars.PR_REPAIR_TOOL_COPILOT || '1') == '1')
+            || (contains(github.event.review.user.login, 'coderabbit')
+              && vars.PR_REPAIR_TOOL_CODERABBIT == '1')
+            || (contains(github.event.review.user.login, 'sonar')
+              && vars.PR_REPAIR_TOOL_SONARCLOUD == '1')
+          )
+        )
+      )
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
