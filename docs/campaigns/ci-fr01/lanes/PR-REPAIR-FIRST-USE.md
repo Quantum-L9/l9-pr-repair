@@ -21,6 +21,9 @@ that directly block activation; never fabricate a review.
 
 ## Step 1 — workflow, trigger, eligibility, dry-run switch
 
+Line numbers in this section are at `48f74f5`. After #107 (`b7a4a17`) the
+workflow guards sit one line lower (`pr-repair.yml:75-77`).
+
 | Concern | Where | Value |
 |---|---|---|
 | Trigger | `.github/workflows/pr-repair.yml:53-55` | `pull_request_review: [submitted]` |
@@ -103,8 +106,55 @@ artifacts but no repair (no patch, so "applies cleanly" and "minimal" cannot
 be assessed). A repair needs either a ` ```suggestion ` block from a reviewer
 or the LLM lane enabled. Enabling the LLM lane is outside this lane's scope.
 
-## Open decision (CTO)
+## Outcome: end-to-end actuation is structurally unreachable as wired
 
-See the lane transcript `CTO-QUESTION`: the state guard at `pr-repair.yml:76`
-excludes every Copilot review, so a genuine eligible review cannot be obtained
-without changing an eligibility rule.
+CTO decision (lane D, 2026-12-09): close the lane on this finding. No live
+dry-run was triggered, because no review can reach `pr-repair run`. No
+eligibility rule was changed (Sprint II: zero new features, no gate changes).
+
+Two independent gates, each sufficient on its own to stop every review that
+the other admits (references at `b7a4a17`):
+
+1. **Tool reviews stop at the job guard.** `pr-repair.yml:77` skips
+   `review.state == 'commented'`. Copilot, the only tool enabled by default,
+   has submitted only `COMMENTED` reviews in this repository (17 of 17), so the
+   job never starts for it.
+2. **Human reviews stop at ingest.** A human `approved` or `changes_requested`
+   review passes the job guard, but `collect_payload`
+   (`src/pr_repair/review_ingest.py:280-307`) attributes a review only to a
+   reviewer login containing `copilot`, `coderabbit` or `sonar`; anything else
+   raises `ReviewSkipped`, ingest exits 3 (`review_ingest.py:468`), and the
+   `pr-repair run` and upload steps (`pr-repair.yml:133`, `:152`) do not run.
+   The Copilot adapter additionally keeps only Copilot-authored threads
+   (`src/pr_repair/tools/copilot.py:32`, `:50`).
+
+Reproduction of gate 2 on `b7a4a17`: `collect_payload` called with a
+`pull_request_review` event whose review is `changes_requested` by
+`cryptoxdog`, enabled tools `{copilot}`, returned
+`SKIPPED: no recognized review tool attributed to this event`.
+
+What the pipeline does once it receives input is recorded above (offline
+dry-run on PR #20): triage and commentary only, no patch, because no review
+comment in this repository's history carries a ` ```suggestion ` block and the
+workflow leaves the LLM lane disabled.
+
+### Decision item for a later sprint (owner: CI CTO)
+
+Make one review path reach `pr-repair run`. The two minimal options, neither
+implemented here:
+
+- **A. Admit tool-authored `commented` reviews at the job guard.** Keep
+  skipping `commented` reviews, except where the reviewer login matches an
+  enabled tool (today: contains `copilot`). Human comment-only reviews stay
+  excluded. One-expression change at `pr-repair.yml:77`.
+- **B. Attribute human reviews at ingest.** Let `collect_payload` accept a
+  non-tool `approved` or `changes_requested` review through an explicit
+  human adapter, so a reviewer's ` ```suggestion ` blocks become autofix
+  candidates. Needs a new adapter and its thread filter: a feature, not a
+  one-line change.
+
+Either option still yields a patch only when a review carries a
+` ```suggestion ` block (or the LLM lane is enabled, a separate decision).
+Before activating either, confirm the repository variable
+`PR_REPAIR_ENABLED` is `true` (operator: `gh variable list -R
+Quantum-L9/l9-pr-repair`); the session proxy cannot read Actions variables.
