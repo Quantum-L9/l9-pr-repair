@@ -43,7 +43,8 @@
 #   vars.PR_REPAIR_POST_COMMENT    '1' to let the bot reply on threads. NOTE: this
 #                                  also requires bumping `pull-requests: write`
 #                                  below; left at read as the least-privilege default.
-#   vars.PR_REPAIR_WRITE_CEILING   tier ceiling for mutations (default: t1).
+#   vars.PR_REPAIR_WRITE_CEILING   tier ceiling for mutations (default: T1; a
+#                                  pr_repair.types.TierLevel value, T0..T5).
 #
 # FAILURE BEHAVIOR: advisory. The pipeline fails closed (non-zero exit) on a
 # missing/invalid payload, which surfaces as a failed check but performs no writes.
@@ -75,7 +76,7 @@ jobs:
       && github.event.pull_request.head.repo.full_name == github.repository
       && github.event.review.state != 'commented'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha }}
 
@@ -136,7 +137,7 @@ jobs:
           PR_FIX_PAYLOAD_PATH: artifacts/agent_review_payload.json
           PR_FIX_MODE: ${{ vars.PR_REPAIR_MODE || 'dry_run' }}
           PR_FIX_POST_COMMENT: ${{ vars.PR_REPAIR_POST_COMMENT || '0' }}
-          PR_FIX_WRITE_CEILING: ${{ vars.PR_REPAIR_WRITE_CEILING || 't1' }}
+          PR_FIX_WRITE_CEILING: ${{ vars.PR_REPAIR_WRITE_CEILING || 'T1' }}
           # Hardcoded off: this workflow never pushes. Pushing is a deliberate,
           # reviewed workflow change, not a toggle.
           PR_FIX_ALLOW_PUSH: '0'
@@ -149,7 +150,7 @@ jobs:
 
       - name: Upload run artifacts
         if: always() && steps.ingest.outputs.status == 'produced'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: pr-repair-runtime
           path: |

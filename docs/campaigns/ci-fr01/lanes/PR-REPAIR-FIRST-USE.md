@@ -1,0 +1,110 @@
+# Lane D — PR Repair first operational use (CI Activation Sprint II)
+
+## Spec (from the CTO lane brief)
+
+Exercise the existing review-triggered PR Repair workflow
+(`.github/workflows/pr-repair.yml`) in `Quantum-L9/l9-pr-repair`, on a genuine
+eligible review of a genuine PR in this repository. Dry-run only: no pushed
+repairs, no automatic merge, no comment publication, no fleet rollout.
+
+Acceptance:
+
+- A real dry-run of the review-triggered workflow on a genuine eligible review
+  (run URL, inputs, revision).
+- The actual repair artifacts inspected, with a usefulness verdict per artifact
+  backed by evidence (applies cleanly? addresses the review? minimal?).
+- Blocking defects fixed with tests, or named as CTO-BLOCKER with owner.
+- Required checks green before merge of any PR.
+
+Constraints: zero new features, zero architectural expansion; fix only defects
+that directly block activation; never fabricate a review.
+
+## Step 1 — workflow, trigger, eligibility, dry-run switch
+
+| Concern | Where | Value |
+|---|---|---|
+| Trigger | `.github/workflows/pr-repair.yml:53-55` | `pull_request_review: [submitted]` |
+| Master switch | `pr-repair.yml:74` | repo variable `PR_REPAIR_ENABLED == 'true'` |
+| Fork guard | `pr-repair.yml:75` | head repo == this repo |
+| State guard | `pr-repair.yml:76` | `review.state != 'commented'` |
+| Tool detection | `src/pr_repair/server/github_webhook.py:52-83` | reviewer login contains `copilot`/`coderabbit`/`sonar`/`gitguardian`/`ggshield`, else exit 3 (skip) |
+| Tool enable | `pr-repair.yml:106-109`, `src/pr_repair/review_ingest.py:74-84` | only Copilot on by default |
+| Dry-run switch | `pr-repair.yml:137` | `PR_FIX_MODE = vars.PR_REPAIR_MODE \|\| 'dry_run'` |
+| Push | `pr-repair.yml:142` | `PR_FIX_ALLOW_PUSH: '0'` (hard-coded) |
+| Comments | `pr-repair.yml:138`, permissions `:59-61` | `PR_REPAIR_POST_COMMENT` default `0`; `pull-requests: read` |
+| LLM lane | `src/pr_repair/config.py:117`, `src/pr_repair/llm/client.py:49-52` | `PR_FIX_LLM_ENABLED` unset in the workflow, so the default client abstains on every finding |
+
+## Evidence (2026-12-09)
+
+### No genuine eligible review exists, and none can be produced as wired
+
+Every review submitted on every PR in this repository (REST
+`GET /repos/Quantum-L9/l9-pr-repair/pulls/{n}/reviews`, all PRs):
+
+| Reviewer | State | PR count |
+|---|---|---|
+| `copilot-pull-request-reviewer[bot]` | COMMENTED | 12 |
+| `cryptoxdog` | COMMENTED | 7 |
+| `chatgpt-codex-connector[bot]` | COMMENTED | 4 |
+| `github-code-quality[bot]` | COMMENTED | 1 |
+| `cryptoxdog` | APPROVED | 1 |
+
+The only enabled tool (Copilot) has only ever submitted `COMMENTED` reviews
+(17 Copilot reviews, PRs #2–#63), and the state guard at `pr-repair.yml:76`
+skips `commented`. The one non-`COMMENTED` review is a human's, which
+`detect_tool` cannot attribute to a tool (exit 3). The intersection
+"tool-attributed AND not `commented` AND tool enabled" is empty, both
+historically and structurally for Copilot.
+
+Workflow run history (`GET .../actions/workflows/pr-repair.yml/runs`): every
+`pull_request_review` run is `skipped` at the job `if`, for example
+[46492716774](https://github.com/Quantum-L9/l9-pr-repair/actions/runs/46492716774)
+(PR #102, 2026-11-30). Run
+[33683642206](https://github.com/Quantum-L9/l9-pr-repair/actions/runs/33683642206)
+is `failure` with zero jobs (workflow startup failure at `3567fd0`), not an
+actuation. The workflow has never actuated.
+
+`PR_REPAIR_ENABLED` value: UNKNOWN. The session proxy refuses
+`GET /repos/{o}/{r}/actions/variables` (HTTP 403). The skips above are fully
+explained by the state guard whatever its value.
+
+No Copilot (or any) review comment in this repository's history carries a
+` ```suggestion ` block, so the deterministic autofix lane has never had input.
+
+### Defect fixed: the workflow's write-ceiling default crashed every armed run
+
+`pr-repair.yml:139` defaulted `PR_FIX_WRITE_CEILING` to `'t1'`; `TierLevel`
+values are `T0`..`T5` (`src/pr_repair/types.py:47-53`), and `.env.example`,
+`AGENT.md` and `config.py:110` all use `T1`. With `PR_REPAIR_WRITE_CEILING`
+unset, `pr-repair run` raised `ValueError: 't1' is not a valid TierLevel` in
+`load_config` before reading the payload. Fixed in the workflow, which was the
+outlier. Regression test: `tests/compliance/test_pr_repair_workflow_defaults.py`
+(2 failed against `origin/main`'s workflow, 2 passed with the fix).
+
+### Offline dry-run on a genuine past Copilot review (not the workflow run)
+
+This is evidence about the pipeline's output, not the acceptance run. Input:
+the 5 Copilot review comments on PR #20 (head `a3473ef4`), fetched over REST
+and shaped into the `--context` form `ingest-review` defines. Commands:
+`python -m pr_repair ingest-review --context …` then `python -m pr_repair run`
+with `PR_FIX_MODE=dry_run PR_FIX_ALLOW_PUSH=0 PR_FIX_POST_COMMENT=0
+PR_FIX_WRITE_CEILING=T1`. Revision: `48f74f5` plus this lane's fix.
+
+| Artifact | sha256 (prefix) | Verdict |
+|---|---|---|
+| `agent_review_payload.json` | `8738879e7ecf` | Correct: 5 findings, 0 autofix (no suggestion blocks), schema-valid. |
+| `repair_plan.json` | `1cfa89c96489` | Not useful as a repair: `repairable_findings=0`, `target_files=[]`. |
+| `llm_proposals.json` | `fc3dc4ab7d72` | Not useful: all 5 `abstained` (model `""`; LLM lane disabled). |
+| `repair_execution.json` | n/a | `approval_required`, `modified_files=[]`, nothing to apply. |
+| `pr_commentary.md` | `82ca9fe0d7a3` | Partly useful triage table. One misclassification: the `payload` type-guard comment is tagged `typing_failure` because `_infer_category` (`src/pr_repair/tools/copilot.py`) matches the substring `type`. |
+
+Verdict: as wired today, the workflow can produce triage and commentary
+artifacts but no repair (no patch, so "applies cleanly" and "minimal" cannot
+be assessed). A repair needs either a ` ```suggestion ` block from a reviewer
+or the LLM lane enabled. Enabling the LLM lane is outside this lane's scope.
+
+## Open decision (CTO)
+
+See the lane transcript `CTO-QUESTION`: the state guard at `pr-repair.yml:76`
+excludes every Copilot review, so a genuine eligible review cannot be obtained
+without changing an eligibility rule.
