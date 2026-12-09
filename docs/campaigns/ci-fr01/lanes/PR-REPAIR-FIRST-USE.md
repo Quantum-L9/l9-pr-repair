@@ -201,3 +201,24 @@ Tests:
 Residual risk, unchanged by this change: the Copilot adapter's thread filter
 (`src/pr_repair/tools/copilot.py`) still matches thread comment authors by
 login substring, since the GraphQL query returns no account type.
+
+## Follow-up: Copilot's webhook identity (after #109)
+
+The first genuine Copilot review on #109 (review `6269940402`) triggered run
+[48414253325](https://github.com/Quantum-L9/l9-pr-repair/actions/runs/48414253325).
+GitHub held it for approval; attempt 1 ended `failure` with 0 jobs when #109
+merged, and the operator-approved attempt 2 (workflow at `724ac3b`) skipped the
+job. Cause: GitHub names the one Copilot account (id 175728472, type `Bot`)
+`copilot-pull-request-reviewer[bot]` in the REST reviews API but `Copilot` in
+the `pull_request_review` webhook, the issue timeline and review comments. The
+job `if:` reads the webhook, so `endsWith(login, '[bot]')` (`724ac3b`
+`pr-repair.yml:91`) and, on `01745a7`, the exact-login match
+(`pr-repair.yml:93`) were false.
+
+Fix: the job guard and `detect_tool` also accept login `Copilot`, but only with
+type `Bot` and account id `175728472`
+(`_is_copilot_short_identity` in `src/pr_repair/server/github_webhook.py`).
+Another account named `Copilot`, a non-Bot type, or a missing id is refused.
+Tests `test_copilot_webhook_identity_starts_the_job` and
+`test_copilot_webhook_identity_is_attributed_and_produces_a_payload` fail
+against `01745a7` and pass with the fix.

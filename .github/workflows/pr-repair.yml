@@ -82,6 +82,9 @@ jobs:
     # others only when their variable is '1'). Any other bot, and every human
     # "commented" review, is still skipped. Ingest re-checks the same logins
     # (pr_repair.server.github_webhook._REVIEW_APP_LOGINS).
+    # Copilot's review webhook names its account "Copilot" (no '[bot]'
+    # suffix; the REST reviews API says copilot-pull-request-reviewer[bot]),
+    # so that form is admitted only with Copilot's immutable account id.
     if: >-
       vars.PR_REPAIR_ENABLED == 'true'
       && github.event.pull_request.head.repo.full_name == github.repository
@@ -90,7 +93,9 @@ jobs:
         || (
           github.event.review.user.type == 'Bot'
           && (
-            (github.event.review.user.login == 'copilot-pull-request-reviewer[bot]'
+            ((github.event.review.user.login == 'copilot-pull-request-reviewer[bot]'
+                || (github.event.review.user.login == 'Copilot'
+                  && github.event.review.user.id == 175728472))
               && (vars.PR_REPAIR_TOOL_COPILOT || '1') == '1')
             || (github.event.review.user.login == 'coderabbitai[bot]'
               && vars.PR_REPAIR_TOOL_CODERABBIT == '1')

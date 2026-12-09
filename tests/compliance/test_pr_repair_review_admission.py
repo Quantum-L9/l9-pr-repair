@@ -2,7 +2,7 @@
 
 The test evaluates the workflow's own job-level expression, not a copy of it.
 A small evaluator covers the GitHub Actions expression subset the guard uses:
-string literals, context paths, ``&&``, ``||``, ``!``, ``==``, ``!=``,
+string and integer literals, context paths, ``&&``, ``||``, ``!``, ``==``, ``!=``,
 parentheses, and ``contains``/``endsWith``/``startsWith``. As in Actions,
 string comparison and the string functions ignore case, a missing context value
 is null, and ``||`` returns its first truthy operand.
@@ -22,7 +22,7 @@ WORKFLOW = ROOT / ".github" / "workflows" / "pr-repair.yml"
 
 _TOKEN = re.compile(
     r"\s*(?:(?P<str>'(?:[^']|'')*')|(?P<op>&&|\|\||==|!=|!|\(|\)|,)"
-    r"|(?P<ident>[A-Za-z_][A-Za-z0-9_.\-]*))"
+    r"|(?P<num>\d+)|(?P<ident>[A-Za-z_][A-Za-z0-9_.\-]*))"
 )
 _FUNCTIONS = {"contains": "_contains", "endsWith": "_ends_with", "startsWith": "_starts_with"}
 
@@ -61,6 +61,8 @@ def _translate(expression: str) -> str:
         pos = match.end()
         if match.group("str") is not None:
             out.append(f"_Value({match.group('str')[1:-1].replace(chr(39) * 2, chr(39))!r})")
+        elif match.group("num") is not None:
+            out.append(f"_Value({int(match.group('num'))})")
         elif match.group("op") is not None:
             op = match.group("op")
             out.append({"&&": " and ", "||": " or ", "!": " not "}.get(op, f" {op} "))
@@ -128,6 +130,28 @@ def _contexts(
 
 def test_genuine_copilot_commented_review_starts_the_job() -> None:
     assert _evaluate(_job_if(), _contexts(COPILOT)) is True
+
+
+# The identity GitHub actually sends in the pull_request_review webhook for a
+# Copilot review (run 48414253325, review 6269940402): login "Copilot", no
+# "[bot]" suffix, account id 175728472, type Bot.
+COPILOT_WEBHOOK = {"login": "Copilot", "type": "Bot", "id": 175728472}
+
+
+def test_copilot_webhook_identity_starts_the_job() -> None:
+    assert _evaluate(_job_if(), _contexts(COPILOT_WEBHOOK)) is True
+
+
+@pytest.mark.parametrize(
+    "user",
+    [
+        {"login": "Copilot", "type": "Bot", "id": 1},  # another account named Copilot
+        {"login": "Copilot", "type": "User", "id": 175728472},  # not typed Bot
+        {"login": "Copilot", "type": "Bot"},  # no account id to match
+    ],
+)
+def test_copilot_short_login_needs_copilots_account(user: dict[str, Any]) -> None:
+    assert _evaluate(_job_if(), _contexts(user)) is False
 
 
 @pytest.mark.parametrize(

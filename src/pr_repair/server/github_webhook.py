@@ -70,6 +70,15 @@ _REVIEW_APP_LOGINS: dict[str, str] = {
     "gitguardian[bot]": "gitguardian",
 }
 
+# Copilot code review is one GitHub account (id 175728472, type "Bot") that
+# GitHub names differently per surface: the REST reviews endpoint returns
+# "copilot-pull-request-reviewer[bot]", while the pull_request_review webhook,
+# the issue timeline and review comments return "Copilot". The short form
+# carries no "[bot]" suffix, so it is admitted only together with that
+# immutable account id and type "Bot".
+_COPILOT_ACCOUNT_ID = 175728472
+_COPILOT_SHORT_LOGIN = "copilot"
+
 
 def detect_tool(event_name: str, payload: dict[str, Any]) -> str | None:
     """Attribute an event to its originating review tool, if recognizable.
@@ -79,6 +88,8 @@ def detect_tool(event_name: str, payload: dict[str, Any]) -> str | None:
     or None when the source is generic/unknown.
     """
     review = payload.get("review")
+    if isinstance(review, dict) and _is_copilot_short_identity(review.get("user")):
+        return "copilot"
     if isinstance(review, dict) and _is_github_app_account(review.get("user")):
         # A review is attributed to a tool only when GitHub itself identifies
         # the author as an app account AND that account is the tool's own app.
@@ -120,6 +131,16 @@ def _is_github_app_account(user: Any) -> bool:
         return False
     account_type = user.get("type")
     return account_type is None or account_type == "Bot"
+
+
+def _is_copilot_short_identity(user: Any) -> bool:
+    """True for Copilot's webhook identity: login "Copilot", type Bot, its account id."""
+    return (
+        isinstance(user, dict)
+        and _login(user).lower() == _COPILOT_SHORT_LOGIN
+        and user.get("type") == "Bot"
+        and user.get("id") == _COPILOT_ACCOUNT_ID
+    )
 
 
 class WebhookSignatureError(ValueError):
