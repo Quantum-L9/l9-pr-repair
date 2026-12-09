@@ -121,3 +121,27 @@ def test_each_tool_is_attributed_from_its_own_app_login(login: str, tool: str) -
 def test_lookalike_app_is_not_attributed_to_a_tool() -> None:
     lookalike = {"login": "unrelated-copilot-helper[bot]", "type": "Bot"}
     assert detect_tool("pull_request_review", _event(lookalike)) is None
+
+
+# Copilot's pull_request_review webhook identity (run 48414253325,
+# review 6269940402): login "Copilot", type Bot, account id 175728472.
+COPILOT_WEBHOOK = {"login": "Copilot", "type": "Bot", "id": 175728472}
+
+
+def test_copilot_webhook_identity_is_attributed_and_produces_a_payload() -> None:
+    assert detect_tool("pull_request_review", _event(COPILOT_WEBHOOK)) == "copilot"
+    payload = collect_payload(_event(COPILOT_WEBHOOK), _Conn(), enabled={"copilot"})
+    assert [f["finding_id"] for f in payload["manual_review_required"]] == ["copilot-5001"]
+
+
+@pytest.mark.parametrize(
+    "user",
+    [
+        {"login": "Copilot", "type": "Bot", "id": 1},
+        {"login": "Copilot", "type": "User", "id": 175728472},
+        {"login": "Copilot", "type": "Bot"},
+        {"login": "Copilot"},
+    ],
+)
+def test_copilot_short_login_without_copilots_account_is_refused(user: dict[str, Any]) -> None:
+    assert detect_tool("pull_request_review", _event(user)) is None
