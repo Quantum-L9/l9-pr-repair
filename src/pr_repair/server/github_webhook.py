@@ -57,6 +57,19 @@ _TOOL_SIGNATURES: tuple[tuple[str, str], ...] = (
     ("ggshield", "gitguardian"),
 )
 
+# Exact GitHub App logins of the review tools, for review attribution. A review
+# is attributed only to one of these accounts: an app login unique to the tool
+# (GitHub App slugs are globally unique), not any app whose name contains a
+# tool's name (e.g. "unrelated-copilot-helper[bot]"). The workflow job guard in
+# .github/workflows/pr-repair.yml admits the same logins.
+_REVIEW_APP_LOGINS: dict[str, str] = {
+    "copilot-pull-request-reviewer[bot]": "copilot",
+    "coderabbitai[bot]": "coderabbit",
+    "sonarcloud[bot]": "sonarcloud",
+    "sonarqubecloud[bot]": "sonarcloud",
+    "gitguardian[bot]": "gitguardian",
+}
+
 
 def detect_tool(event_name: str, payload: dict[str, Any]) -> str | None:
     """Attribute an event to its originating review tool, if recognizable.
@@ -65,13 +78,16 @@ def detect_tool(event_name: str, payload: dict[str, Any]) -> str | None:
     app slugs (check_run/check_suite/workflow_run). Returns a canonical tool name
     or None when the source is generic/unknown.
     """
-    candidates: list[str] = []
     review = payload.get("review")
     if isinstance(review, dict) and _is_github_app_account(review.get("user")):
         # A review is attributed to a tool only when GitHub itself identifies
-        # the author as an app account. A person's login that merely contains
-        # a tool name (e.g. "copilot-fan") is not a tool.
-        candidates.append(_login(review.get("user")))
+        # the author as an app account AND that account is the tool's own app.
+        # A person's login that contains a tool name (e.g. "copilot-fan"), or
+        # another app whose name does, is not the tool.
+        tool = _REVIEW_APP_LOGINS.get(_login(review.get("user")).lower())
+        if tool is not None:
+            return tool
+    candidates: list[str] = []
     for key in ("check_run", "check_suite", "workflow_run"):
         node = payload.get(key)
         if isinstance(node, dict):

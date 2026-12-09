@@ -130,9 +130,18 @@ def test_genuine_copilot_commented_review_starts_the_job() -> None:
     assert _evaluate(_job_if(), _contexts(COPILOT)) is True
 
 
-def test_enabled_coderabbit_commented_review_starts_the_job() -> None:
-    contexts = _contexts(CODERABBIT, variables={"PR_REPAIR_TOOL_CODERABBIT": "1"})
-    assert _evaluate(_job_if(), contexts) is True
+@pytest.mark.parametrize(
+    ("user", "variable"),
+    [
+        (CODERABBIT, "PR_REPAIR_TOOL_CODERABBIT"),
+        ({"login": "sonarqubecloud[bot]", "type": "Bot"}, "PR_REPAIR_TOOL_SONARCLOUD"),
+        ({"login": "sonarcloud[bot]", "type": "Bot"}, "PR_REPAIR_TOOL_SONARCLOUD"),
+        ({"login": "gitguardian[bot]", "type": "Bot"}, "PR_REPAIR_TOOL_GITGUARDIAN"),
+    ],
+)
+def test_opted_in_tool_commented_review_starts_the_job(user: dict[str, Any], variable: str) -> None:
+    assert _evaluate(_job_if(), _contexts(user, variables={variable: "1"})) is True
+    assert _evaluate(_job_if(), _contexts(user)) is False, "off unless its variable is '1'"
 
 
 @pytest.mark.parametrize(
@@ -145,6 +154,10 @@ def test_enabled_coderabbit_commented_review_starts_the_job() -> None:
             _contexts({"login": "copilot-pull-request-reviewer[bot]", "type": "User"}),
         ),
         ("app that is not a review tool", _contexts(CODEX)),
+        (
+            "app whose name merely contains a tool name",
+            _contexts({"login": "unrelated-copilot-helper[bot]", "type": "Bot"}),
+        ),
         ("review tool whose variable is off by default", _contexts(CODERABBIT)),
         (
             "Copilot explicitly disabled",

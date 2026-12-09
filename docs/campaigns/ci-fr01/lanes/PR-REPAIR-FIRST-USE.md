@@ -172,13 +172,16 @@ Predicates changed:
 
 | Gate | Where | Before | After |
 |---|---|---|---|
-| State gate | `.github/workflows/pr-repair.yml`, job `if:` | `review.state != 'commented'` | `review.state != 'commented'` **or** (`review.user.type == 'Bot'` **and** login ends with `[bot]` **and** login matches an enabled tool: `copilot` with `PR_REPAIR_TOOL_COPILOT` (default `'1'`), `coderabbit` with `PR_REPAIR_TOOL_CODERABBIT == '1'`, `sonar` with `PR_REPAIR_TOOL_SONARCLOUD == '1'`) |
-| Ingest attribution | `src/pr_repair/server/github_webhook.py`, `detect_tool` (review branch) and new `_is_github_app_account` | any review login containing a tool name | only a GitHub App account (`[bot]` login suffix, which GitHub reserves for apps, and `type == 'Bot'` when present) |
+| State gate | `.github/workflows/pr-repair.yml`, job `if:` | `review.state != 'commented'` | `review.state != 'commented'` **or** (`review.user.type == 'Bot'` **and** login is exactly an enabled tool's app: `copilot-pull-request-reviewer[bot]` (`PR_REPAIR_TOOL_COPILOT`, default `'1'`), `coderabbitai[bot]` (`PR_REPAIR_TOOL_CODERABBIT == '1'`), `sonarcloud[bot]`/`sonarqubecloud[bot]` (`PR_REPAIR_TOOL_SONARCLOUD == '1'`), `gitguardian[bot]` (`PR_REPAIR_TOOL_GITGUARDIAN == '1'`)) |
+| Ingest attribution | `src/pr_repair/server/github_webhook.py`, `detect_tool` (review branch), `_REVIEW_APP_LOGINS`, `_is_github_app_account` | any review login containing a tool name | only an app account (`[bot]` login, `type == 'Bot'` when present) whose login is exactly that tool's app login |
 
 The ingest change narrows, never widens: a person whose login contains a tool
 name (e.g. `copilot-fan`) was attributed to that tool before and is refused
-now. Genuine Copilot reviews were never refused at ingest; only the state
-gate stopped them.
+now, and so is another app whose name contains a tool name (e.g.
+`unrelated-copilot-helper[bot]`; Copilot review finding on #109). Genuine
+Copilot reviews were never refused at ingest; only the state gate stopped
+them. GitGuardian's existing opt-in now also covers its `commented` reviews
+(second Copilot finding on #109).
 
 Tests:
 

@@ -89,6 +89,7 @@ def test_unauthenticated_reviewer_is_refused_at_ingest(user: dict[str, Any]) -> 
     "user",
     [
         {"login": "chatgpt-codex-connector[bot]", "type": "Bot"},  # not a review tool
+        {"login": "unrelated-copilot-helper[bot]", "type": "Bot"},  # lookalike app
         {"login": "coderabbitai[bot]", "type": "Bot"},  # a tool, but not enabled
     ],
 )
@@ -101,3 +102,22 @@ def test_human_review_stays_skipped_at_ingest() -> None:
     human = {"login": "cryptoxdog", "type": "User"}
     with pytest.raises(ReviewSkipped):
         collect_payload(_event(human, state="changes_requested"), _Conn(), enabled={"copilot"})
+
+
+@pytest.mark.parametrize(
+    ("login", "tool"),
+    [
+        ("copilot-pull-request-reviewer[bot]", "copilot"),
+        ("coderabbitai[bot]", "coderabbit"),
+        ("sonarcloud[bot]", "sonarcloud"),
+        ("sonarqubecloud[bot]", "sonarcloud"),
+        ("gitguardian[bot]", "gitguardian"),
+    ],
+)
+def test_each_tool_is_attributed_from_its_own_app_login(login: str, tool: str) -> None:
+    assert detect_tool("pull_request_review", _event({"login": login, "type": "Bot"})) == tool
+
+
+def test_lookalike_app_is_not_attributed_to_a_tool() -> None:
+    lookalike = {"login": "unrelated-copilot-helper[bot]", "type": "Bot"}
+    assert detect_tool("pull_request_review", _event(lookalike)) is None
