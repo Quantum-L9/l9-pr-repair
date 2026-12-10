@@ -70,3 +70,42 @@ So step 3 of the acceptance chain (repair commit sha on the reviewed PR) needs o
 two things: (a) the push gate enabled in the workflow, which changes the safety model,
 or (b) the repository variables plus a non-dry-run mode, which are operator-reserved.
 Both are escalated to the CTO. Neither is implemented in this lane.
+
+## Decision record (AUTONOMY-001..003)
+
+Decisions resolved without escalation, and the evidence that settled each:
+
+- #87 and #90 are closed rather than rebased. Evidence: `main` already holds the
+  versions they bump (#104). Closing them retires superseded work, with the successor
+  named in each closing comment (AUTONOMY-003).
+- #101 is kept rather than closed. Evidence: #106 makes the tool versions in `uv.lock`
+  irrelevant to CI. #101's other bumps (pydantic, python-dotenv, pyyaml) are valid
+  minor and patch updates.
+- Dependabot branches #96 and #88 are converged by merging main into them. Evidence:
+  bot commands are neutralized on this surface. Merging the base into the head is the
+  sanctioned conflict path, and it rewrites no history.
+- #92's `pre-commit` block is dropped. Evidence: the file header states the renderer's
+  rule, and `.pre-commit-config.yaml` is absent on `main`.
+- The GitGuardian admission cleanup goes in a stacked child PR (#111), not in #102.
+  Evidence: the ADR-0052 footprint gate refused new test paths on #102.
+
+Escalated, and why investigation cannot resolve it:
+
+- **Enabling push in `pr-repair.yml`.** The recorded direction (lane D, operator
+  decision 2026-12-09) holds the dry-run boundary: no push, comments off, ceiling T1.
+  Granting `contents: write` raises the workflow's permission ceiling, which
+  AUTONOMY-003 forbids a lane from crossing. This needs authority, not more evidence.
+- **Repository Actions variables, and approval of bot-triggered runs.** Both are admin
+  settings reserved to the operator. The session proxy cannot even read the variables.
+
+Foundation semantics that removed ambiguity:
+
+- L9-AUTH-001/002: having push code in the executor does not grant authority to push.
+- L9-ASSURANCE-001 / L9-UNKNOWN-001: `PR_REPAIR_ENABLED` stays UNKNOWN; this lane does
+  not assume it.
+- L9-VALIDATION-001: the round-trip acceptance is left unmet and recorded as unmet. It
+  is not reinterpreted to fit what dry-run can show.
+
+Genuine semantic gap: the brief requires a repair commit, but the recorded lane D
+direction keeps PR Repair at dry-run. These two cannot both hold until someone with
+authority over the permission ceiling decides between them.
