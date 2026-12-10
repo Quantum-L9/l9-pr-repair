@@ -35,7 +35,7 @@ class NormalizedPREvent:
     head_sha: str | None
     payload: dict[str, Any]
     # Originating review tool, when the event can be attributed to one (Copilot,
-    # CodeRabbit, SonarCloud, GitGuardian). None for generic/unknown sources.
+    # CodeRabbit, SonarCloud). None for generic/unknown sources.
     tool: str | None = None
 
     @property
@@ -53,8 +53,6 @@ _TOOL_SIGNATURES: tuple[tuple[str, str], ...] = (
     ("copilot", "copilot"),
     ("coderabbit", "coderabbit"),
     ("sonar", "sonarcloud"),
-    ("gitguardian", "gitguardian"),
-    ("ggshield", "gitguardian"),
 )
 
 # Exact GitHub App logins of the review tools, for review attribution. A review
@@ -67,7 +65,6 @@ _REVIEW_APP_LOGINS: dict[str, str] = {
     "coderabbitai[bot]": "coderabbit",
     "sonarcloud[bot]": "sonarcloud",
     "sonarqubecloud[bot]": "sonarcloud",
-    "gitguardian[bot]": "gitguardian",
 }
 
 # Copilot code review is one GitHub account (id 175728472, type "Bot") that

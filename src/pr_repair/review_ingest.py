@@ -75,7 +75,6 @@ _TOOL_ENV: dict[str, tuple[str, str]] = {
     "copilot": ("PR_FIX_TOOL_COPILOT", "1"),
     "coderabbit": ("PR_FIX_TOOL_CODERABBIT", "0"),
     "sonarcloud": ("PR_FIX_TOOL_SONARCLOUD", "0"),
-    "gitguardian": ("PR_FIX_TOOL_GITGUARDIAN", "0"),
 }
 
 
