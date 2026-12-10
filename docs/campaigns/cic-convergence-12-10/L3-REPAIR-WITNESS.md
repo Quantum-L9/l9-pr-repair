@@ -10,7 +10,8 @@ this file is the input the existing PR Repair mechanism repairs at tier T1.
 
 - Target: this PR only. The push-capable workflow exists only on branch
   `agent/l3-repair/cnv11-witness`. `pull_request_review` runs use the workflow
-  from the PR's merge ref. The job also checks `head.ref` against this branch.
+  from the PR's merge ref. The job also checks `head.ref` against this branch and the PR number against
+  #115.
 - Ceiling: T1. `.github/workflows/`, `tests/` and `tools/` classify as T2, so
   the approval gate holds any finding on them.
 - Mutation scope: this file.
