@@ -67,7 +67,7 @@ jobs:
         run: uv run --no-sync --no-build mypy src/ --strict
 
       - name: Pytest (blocking gate) with coverage
-        run: uv run --no-sync --no-build pytest -q --cov=src/pr_repair --cov-report=xml --cov-report=term-missing
+        run: PYTEST_ADDOPTS="--cov=src/pr_repair --cov-report=xml --cov-report=term-missing" uv run --no-sync --no-build make test-fast
 
       - name: Upload coverage.xml
         if: always()

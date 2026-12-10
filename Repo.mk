@@ -1,0 +1,74 @@
+# Repository-owned implementation of the make-v2 execution phases.
+#
+# The root Makefile is Core's generated make-v2 facade (do not edit it); it
+# includes this file and routes each phase to one repo-* leaf below.
+#
+# CI parity:
+#   setup     -> the locked `uv sync --locked --no-build` every workflow runs
+#   validate  -> the package and its shipped contracts load
+#   check     -> ruff check and ruff format --check over src/, the scope
+#                l9-lint-test.yml lints (SOURCE_DIR)
+#   test-fast -> the bounded selection a pull request runs (l9-lint-test.yml,
+#                pr-checks.yml and Core's repository verification)
+#   test      -> the whole pytest suite, run by deep-plan.yml on an apply
+#
+# Core runs each phase as its own make process with its inherited configuration
+# (ruff.toml, pytest.ini, uv.toml, requirements-ci.txt, ...) materialized into
+# the workspace, so every recipe resolves the environment it needs rather than
+# relying on state a previous phase exported. requirements-ci.txt carries
+# Core's uv pin; it is installed when present (Core CI) and is absent from a
+# plain checkout, where an existing uv is used.
+#
+# The project has no build system, so uv does not install pr_repair into the
+# environment; Core's pytest.ini has no `pythonpath`, so the test recipes put
+# src/ on PYTHONPATH themselves (pyproject's `pythonpath = ["src"]` is ignored
+# once pytest.ini exists).
+PYTHON ?= python3
+VENV := $(CURDIR)/.venv
+BIN := $(VENV)/bin
+export PYTHONDONTWRITEBYTECODE := 1
+
+.PHONY: repo-setup repo-validate repo-check repo-test-fast repo-test
+.PHONY: pr-fix pr-fix-dry pr-fix-propose pr-fix-verify pr-fix-learn
+
+repo-setup: ## Install the pinned uv (when Core provides it) and sync the locked environment
+	@if [ -f requirements-ci.txt ]; then \
+		"$(PYTHON)" -m pip install --quiet --only-binary :all: -r requirements-ci.txt; \
+	fi
+	@if "$(PYTHON)" -m uv --version >/dev/null 2>&1; then \
+		"$(PYTHON)" -m uv sync --locked --no-build; \
+	else \
+		uv sync --locked --no-build; \
+	fi
+
+repo-validate: ## The package imports and its shipped contracts parse
+	@PYTHONPATH=src "$(BIN)/python" -B -c "import pr_repair.cli"
+	@"$(BIN)/python" -B -c "import json, pathlib; json.loads(pathlib.Path('contracts/agent-review-payload.schema.json').read_text(encoding='utf-8'))"
+	@"$(BIN)/python" -B -c "import pathlib, yaml; yaml.safe_load(pathlib.Path('contracts/fix_matrix.yaml').read_text(encoding='utf-8'))"
+
+repo-check: ## Ruff lint and format check over src/
+	@"$(BIN)/ruff" check src
+	@"$(BIN)/ruff" format --check src
+
+repo-test-fast: ## Bounded pull-request test selection
+	@PYTHONPATH=src "$(BIN)/pytest" -q -p no:cacheprovider tests/unit tests/security tests/compliance
+
+repo-test: ## Whole pytest suite
+	@PYTHONPATH=src "$(BIN)/pytest" -q -p no:cacheprovider
+
+# Operator entry points for the PR repair CLI (unchanged from the previous
+# root Makefile; tests/unit/test_makefile_contract.py binds them to the CLI).
+pr-fix:
+	python -m pr_repair.cli run --mode repair_and_verify
+
+pr-fix-dry:
+	python -m pr_repair.cli run --mode dry_run
+
+pr-fix-propose:
+	python -m pr_repair.cli run --mode propose_only
+
+pr-fix-verify:
+	python -m pr_repair.cli verify
+
+pr-fix-learn:
+	python -m pr_repair.cli learn

@@ -43,7 +43,8 @@
 #   vars.PR_REPAIR_POST_COMMENT    '1' to let the bot reply on threads. NOTE: this
 #                                  also requires bumping `pull-requests: write`
 #                                  below; left at read as the least-privilege default.
-#   vars.PR_REPAIR_WRITE_CEILING   tier ceiling for mutations (default: t1).
+#   vars.PR_REPAIR_WRITE_CEILING   tier ceiling for mutations (default: T1; a
+#                                  pr_repair.types.TierLevel value, T0..T5).
 #
 # FAILURE BEHAVIOR: advisory. The pipeline fails closed (non-zero exit) on a
 # missing/invalid payload, which surfaces as a failed check but performs no writes.
@@ -69,11 +70,43 @@ jobs:
     name: Deterministic PR repair (dry-run by default)
     runs-on: ubuntu-latest
     # Guardrails: armed only by explicit repo variable, same-repo PRs only, and
-    # not for bare "commented" reviews (no approve/request-changes signal).
+    # not for bare "commented" reviews (no approve/request-changes signal) --
+    # except a "commented" review authored by an ENABLED review tool. Review
+    # tools (Copilot always) submit their findings as "commented" reviews, so
+    # without this exception no tool review could ever reach the pipeline.
+    # The author must be a GitHub App account as GitHub itself asserts it
+    # (user.type 'Bot') AND be exactly the enabled tool's own app login (app
+    # slugs are globally unique, so another app whose name merely contains a
+    # tool's name does not match). The enable switches mirror the
+    # PR_FIX_TOOL_* gate on the ingest step below (Copilot on by default;
+    # others only when their variable is '1'). Any other bot, and every human
+    # "commented" review, is still skipped. Ingest re-checks the same logins
+    # (pr_repair.server.github_webhook._REVIEW_APP_LOGINS).
+    # Copilot's review webhook names its account "Copilot" (no '[bot]'
+    # suffix; the REST reviews API says copilot-pull-request-reviewer[bot]),
+    # so that form is admitted only with Copilot's immutable account id.
     if: >-
       vars.PR_REPAIR_ENABLED == 'true'
       && github.event.pull_request.head.repo.full_name == github.repository
-      && github.event.review.state != 'commented'
+      && (
+        github.event.review.state != 'commented'
+        || (
+          github.event.review.user.type == 'Bot'
+          && (
+            ((github.event.review.user.login == 'copilot-pull-request-reviewer[bot]'
+                || (github.event.review.user.login == 'Copilot'
+                  && github.event.review.user.id == 175728472))
+              && (vars.PR_REPAIR_TOOL_COPILOT || '1') == '1')
+            || (github.event.review.user.login == 'coderabbitai[bot]'
+              && vars.PR_REPAIR_TOOL_CODERABBIT == '1')
+            || ((github.event.review.user.login == 'sonarcloud[bot]'
+                || github.event.review.user.login == 'sonarqubecloud[bot]')
+              && vars.PR_REPAIR_TOOL_SONARCLOUD == '1')
+            || (github.event.review.user.login == 'gitguardian[bot]'
+              && vars.PR_REPAIR_TOOL_GITGUARDIAN == '1')
+          )
+        )
+      )
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
@@ -135,7 +168,7 @@ jobs:
           PR_FIX_PAYLOAD_PATH: artifacts/agent_review_payload.json
           PR_FIX_MODE: ${{ vars.PR_REPAIR_MODE || 'dry_run' }}
           PR_FIX_POST_COMMENT: ${{ vars.PR_REPAIR_POST_COMMENT || '0' }}
-          PR_FIX_WRITE_CEILING: ${{ vars.PR_REPAIR_WRITE_CEILING || 't1' }}
+          PR_FIX_WRITE_CEILING: ${{ vars.PR_REPAIR_WRITE_CEILING || 'T1' }}
           # Hardcoded off: this workflow never pushes. Pushing is a deliberate,
           # reviewed workflow change, not a toggle.
           PR_FIX_ALLOW_PUSH: '0'

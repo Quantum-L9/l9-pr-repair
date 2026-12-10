@@ -2,7 +2,7 @@ from pathlib import Path
 
 
 def test_makefile_targets_match_cli_contract() -> None:
-    makefile = Path("Makefile").read_text(encoding="utf-8")
+    makefile = Path("Repo.mk").read_text(encoding="utf-8")
 
     assert "pr-fix:" in makefile
     assert "python -m pr_repair.cli run --mode repair_and_verify" in makefile
