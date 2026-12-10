@@ -65,7 +65,6 @@ _REVIEW_APP_LOGINS: dict[str, str] = {
     "coderabbitai[bot]": "coderabbit",
     "sonarcloud[bot]": "sonarcloud",
     "sonarqubecloud[bot]": "sonarcloud",
-    "gitguardian[bot]": "gitguardian",
 }
 
 # Copilot code review is one GitHub account (id 175728472, type "Bot") that
