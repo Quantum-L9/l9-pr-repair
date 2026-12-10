@@ -1,1 +1,1 @@
-from pr_repair.planning.approval_gate import *  # compatibility re-export
+from pr_repair.planning.approval_gate import *  # noqa: F403, RUF100  # compatibility re-export
