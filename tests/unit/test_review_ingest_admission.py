@@ -111,11 +111,15 @@ def test_human_review_stays_skipped_at_ingest() -> None:
         ("coderabbitai[bot]", "coderabbit"),
         ("sonarcloud[bot]", "sonarcloud"),
         ("sonarqubecloud[bot]", "sonarcloud"),
-        ("gitguardian[bot]", "gitguardian"),
     ],
 )
 def test_each_tool_is_attributed_from_its_own_app_login(login: str, tool: str) -> None:
     assert detect_tool("pull_request_review", _event({"login": login, "type": "Bot"})) == tool
+
+
+def test_retired_gitguardian_review_is_not_attributed() -> None:
+    gitguardian = {"login": "gitguardian[bot]", "type": "Bot"}
+    assert detect_tool("pull_request_review", _event(gitguardian)) is None
 
 
 def test_lookalike_app_is_not_attributed_to_a_tool() -> None:

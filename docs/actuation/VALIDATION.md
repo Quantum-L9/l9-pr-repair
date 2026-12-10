@@ -22,7 +22,7 @@ ruff clean; `node --check router-shim/shim.mjs` OK. mypy --strict advisory
 | Model choice | Router picks from complexity | PR_Repair resolves tier/depth/effort (`model_router.py`, EIE-ported); router executes |
 | Reply loop | Single governance comment | + threaded reply + resolve per finding (connector only) |
 | Audit | Run trace + telemetry | + `model_resolved` (cost + reason) + per-finding `fixes/<id>.json` |
-| Tools | Copilot (manual) | Copilot, CodeRabbit, Sonar, GitGuardian (per-tool toggles) |
+| Tools | Copilot (manual) | Copilot, CodeRabbit, Sonar (per-tool toggles) |
 
 ## Boundaries preserved
 
@@ -37,4 +37,4 @@ ruff clean; `node --check router-shim/shim.mjs` OK. mypy --strict advisory
 ## Residual risks
 
 See `validation_report.yaml` → `unresolved_risks` (external router hint acceptance;
-Sonar/GitGuardian live payload shape confirmation).
+Sonar live payload shape confirmation).
