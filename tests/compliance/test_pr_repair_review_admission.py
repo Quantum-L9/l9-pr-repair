@@ -160,12 +160,18 @@ def test_copilot_short_login_needs_copilots_account(user: dict[str, Any]) -> Non
         (CODERABBIT, "PR_REPAIR_TOOL_CODERABBIT"),
         ({"login": "sonarqubecloud[bot]", "type": "Bot"}, "PR_REPAIR_TOOL_SONARCLOUD"),
         ({"login": "sonarcloud[bot]", "type": "Bot"}, "PR_REPAIR_TOOL_SONARCLOUD"),
-        ({"login": "gitguardian[bot]", "type": "Bot"}, "PR_REPAIR_TOOL_GITGUARDIAN"),
     ],
 )
 def test_opted_in_tool_commented_review_starts_the_job(user: dict[str, Any], variable: str) -> None:
     assert _evaluate(_job_if(), _contexts(user, variables={variable: "1"})) is True
     assert _evaluate(_job_if(), _contexts(user)) is False, "off unless its variable is '1'"
+
+
+def test_retired_gitguardian_review_never_starts_the_job() -> None:
+    # GitGuardian is retired (Core's gitleaks check owns secrets): no variable admits it.
+    gitguardian = {"login": "gitguardian[bot]", "type": "Bot"}
+    variables = {"PR_REPAIR_TOOL_GITGUARDIAN": "1"}
+    assert _evaluate(_job_if(), _contexts(gitguardian, variables=variables)) is False
 
 
 @pytest.mark.parametrize(
