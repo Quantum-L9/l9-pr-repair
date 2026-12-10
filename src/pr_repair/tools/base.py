@@ -10,7 +10,7 @@
 
 """Per-tool adapter protocol and shared normalization helpers.
 
-Each review tool (Copilot, CodeRabbit, SonarCloud, GitGuardian) gets a concrete
+Each review tool (Copilot, CodeRabbit, SonarCloud) gets a concrete
 adapter that knows *only* its own native output shape and normalizes it into the
 canonical ``agent_review_payload`` finding contract. Downstream, the existing
 bifurcated pipeline (classify → route → repair/verify/rollback) handles every

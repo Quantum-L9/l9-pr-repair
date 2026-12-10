@@ -102,8 +102,6 @@ jobs:
             || ((github.event.review.user.login == 'sonarcloud[bot]'
                 || github.event.review.user.login == 'sonarqubecloud[bot]')
               && vars.PR_REPAIR_TOOL_SONARCLOUD == '1')
-            || (github.event.review.user.login == 'gitguardian[bot]'
-              && vars.PR_REPAIR_TOOL_GITGUARDIAN == '1')
           )
         )
       )
@@ -133,13 +131,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           # Per-tool enable gate (evidence-based). Copilot's review-thread channel
-          # is confirmed; CodeRabbit/Sonar/GitGuardian stay off until a repo
+          # is confirmed; CodeRabbit/Sonar stay off until a repo
           # confirms their live shape and flips the matching variable. A detected
           # but not-enabled tool skips cleanly (exit 3). See docs/actuation/review_ingest.md.
           PR_FIX_TOOL_COPILOT: ${{ vars.PR_REPAIR_TOOL_COPILOT || '1' }}
           PR_FIX_TOOL_CODERABBIT: ${{ vars.PR_REPAIR_TOOL_CODERABBIT || '0' }}
           PR_FIX_TOOL_SONARCLOUD: ${{ vars.PR_REPAIR_TOOL_SONARCLOUD || '0' }}
-          PR_FIX_TOOL_GITGUARDIAN: ${{ vars.PR_REPAIR_TOOL_GITGUARDIAN || '0' }}
         run: |
           # $GITHUB_EVENT_PATH is set automatically by Actions and points at the
           # pull_request_review event JSON. The entrypoint fetches the tool's
