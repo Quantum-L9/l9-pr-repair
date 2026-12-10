@@ -113,14 +113,21 @@ jobs:
         )
       )
     steps:
-      # Witness: check out the head branch by name, so the executor's
-      # `git checkout <head_branch>` finds a local branch to push from.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ github.event.pull_request.head.sha }}
 
-      - name: Commit identity for the repair commit
+      # Witness: bind a local head branch to the REVIEWED sha, so the
+      # executor's `git checkout <head_branch>` finds it and repairs exactly
+      # the reviewed content. Its plain (non-force) push is then rejected if
+      # the remote branch moved after the review: fail closed on drift.
+      - name: Bind the head branch to the reviewed commit; commit identity
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          git checkout -B "$HEAD_REF" "$HEAD_SHA"
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -144,6 +151,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
+          # Witness: admit the runner temp dir through ingest's IO-root guard.
+          PR_REPAIR_IO_ROOT: ${{ runner.temp }}
           # Per-tool enable gate (evidence-based). Copilot's review-thread channel
           # is confirmed; CodeRabbit/Sonar/GitGuardian stay off until a repo
           # confirms their live shape and flips the matching variable. A detected
