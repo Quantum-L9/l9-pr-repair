@@ -9,7 +9,7 @@ dependencies = [
   "pydantic>=2.8",
   "python-dotenv>=1.0",
   "requests>=2.32.4",
-  "PyYAML>=6.0",
+  "pyyaml>=6.0",
   "jsonschema>=4.21",
 ]
 
@@ -24,7 +24,7 @@ pr-repair = "pr_repair.cli:main"
 dev = [
   "mypy>=1.11",
   "types-requests",
-  "types-PyYAML",
+  "types-pyyaml",
   "pytest>=8",
   "pytest-cov",
   # pytest-timeout and pytest-xdist back the `--timeout=300` and `-n auto` the
