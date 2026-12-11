@@ -9,7 +9,7 @@ Audit result (see fixtures for evidence):
   * SonarCloud  -> issue-comment Quality-Gate summary, no inline threads on this
                    repo; adapter reads threads, so yields nothing (documented,
                    stays disabled until inline decoration is confirmed).
-  * GitGuardian -> no CI scan in this repo (Core gitleaks covers secrets); review adapter stays disabled.
+  * GitGuardian -> retired; Core's gitleaks check covers secrets (no adapter).
   * CodeRabbit  -> not installed in scope (Unknown, stays disabled).
 """
 

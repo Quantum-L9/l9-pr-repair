@@ -54,7 +54,8 @@ def test_detects_sonar_from_check_run_name() -> None:
     assert event.tool == "sonarcloud"
 
 
-def test_detects_gitguardian_from_app_slug() -> None:
+def test_gitguardian_is_not_a_detected_tool() -> None:
+    # Retired: secret scanning is Core's gitleaks check, not a review-thread tool.
     payload = {
         "action": "completed",
         "repository": {"full_name": "owner/repo"},
@@ -64,7 +65,7 @@ def test_detects_gitguardian_from_app_slug() -> None:
             "pull_requests": [{"number": 7, "head": {"sha": "abc"}}],
         },
     }
-    assert _event("check_run", payload).tool == "gitguardian"
+    assert _event("check_run", payload).tool is None
 
 
 def test_generic_review_has_no_tool() -> None:

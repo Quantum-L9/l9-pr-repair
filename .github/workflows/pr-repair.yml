@@ -107,8 +107,6 @@ jobs:
             || ((github.event.review.user.login == 'sonarcloud[bot]'
                 || github.event.review.user.login == 'sonarqubecloud[bot]')
               && vars.PR_REPAIR_TOOL_SONARCLOUD == '1')
-            || (github.event.review.user.login == 'gitguardian[bot]'
-              && vars.PR_REPAIR_TOOL_GITGUARDIAN == '1')
           )
         )
       )
@@ -132,7 +130,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Install uv
-        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.11"
 
@@ -154,13 +152,12 @@ jobs:
           # Witness: admit the runner temp dir through ingest's IO-root guard.
           PR_REPAIR_IO_ROOT: ${{ runner.temp }}
           # Per-tool enable gate (evidence-based). Copilot's review-thread channel
-          # is confirmed; CodeRabbit/Sonar/GitGuardian stay off until a repo
+          # is confirmed; CodeRabbit/Sonar stay off until a repo
           # confirms their live shape and flips the matching variable. A detected
           # but not-enabled tool skips cleanly (exit 3). See docs/actuation/review_ingest.md.
           PR_FIX_TOOL_COPILOT: ${{ vars.PR_REPAIR_TOOL_COPILOT || '1' }}
           PR_FIX_TOOL_CODERABBIT: ${{ vars.PR_REPAIR_TOOL_CODERABBIT || '0' }}
           PR_FIX_TOOL_SONARCLOUD: ${{ vars.PR_REPAIR_TOOL_SONARCLOUD || '0' }}
-          PR_FIX_TOOL_GITGUARDIAN: ${{ vars.PR_REPAIR_TOOL_GITGUARDIAN || '0' }}
         run: |
           # $GITHUB_EVENT_PATH is set automatically by Actions and points at the
           # pull_request_review event JSON. The entrypoint fetches the tool's

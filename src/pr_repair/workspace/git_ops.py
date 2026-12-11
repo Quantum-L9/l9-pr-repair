@@ -35,13 +35,68 @@ def create_backup_ref(pr: PRRef, repo_root: Path | None = None) -> str:
     return ref_name
 
 
-def commit_changes(message: str, repo_root: Path | None = None) -> str:
-    """
-    Stage all current changes and create a commit. Returns the new commit SHA.
+class RepairScopeViolation(ValueError):
+    """A repair changed, or would commit, a path outside its declared mutation scope."""
+
+
+def changed_paths(repo_root: Path | None = None) -> list[str]:
+    """Every repo-relative path that differs from HEAD, untracked files included.
+
+    Read with ``--porcelain -z`` so a path is never quoted or truncated; a
+    rename or copy contributes both its new and its original path.
     """
     root = repo_root or Path.cwd()
-    _run_git(["add", "-A"], root)
+    out = _run_git(["status", "--porcelain", "-z", "--untracked-files=all"], root).stdout
+    entries = out.split("\0")
+    paths: list[str] = []
+    index = 0
+    while index < len(entries):
+        entry = entries[index]
+        index += 1
+        if len(entry) < 4:
+            continue
+        paths.append(entry[3:])
+        if entry[0] in "RC" or entry[1] in "RC":
+            if index < len(entries) and entries[index]:
+                paths.append(entries[index])
+            index += 1
+    return sorted(set(paths))
+
+
+def commit_changes(message: str, repo_root: Path | None, *, allowed_paths: list[str]) -> str:
+    """Commit the repair, refusing anything outside ``allowed_paths``.
+
+    ``allowed_paths`` is the repair's declared mutation scope (its plan's
+    target files, admitted under the write ceiling). Fail closed: an empty
+    scope, or any changed path outside it, raises :class:`RepairScopeViolation`
+    before anything is staged, so nothing outside the scope can be committed or
+    pushed. Only the scoped paths are staged. The commit is re-checked; if it
+    still carries an out-of-scope path (a commit hook staged one), it is taken
+    back off HEAD before the refusal. Returns the new commit SHA.
+    """
+    root = repo_root or Path.cwd()
+    allowed = {path for path in allowed_paths if path}
+    if not allowed:
+        msg = "refusing to commit a repair with an empty mutation scope"
+        raise RepairScopeViolation(msg)
+    outside = [path for path in changed_paths(root) if path not in allowed]
+    if outside:
+        msg = f"repair changed paths outside its mutation scope: {', '.join(outside)}"
+        raise RepairScopeViolation(msg)
+    head_before = _run_git(["rev-parse", "HEAD"], root).stdout.strip()
+    _run_git(["add", "-A", "--", *sorted(allowed)], root)
     _run_git(["commit", "-m", message], root)
+    # -z: paths unquoted and NUL-separated, so a non-ASCII name matches its scope entry.
+    shown = _run_git(["show", "--name-only", "-z", "--format=", "HEAD"], root).stdout
+    committed = [path.strip("\n") for path in shown.split("\0")]
+    stray = [path for path in committed if path and path not in allowed]
+    if stray:
+        # Something (e.g. a commit hook) put an out-of-scope path into the commit.
+        # Take the commit back off HEAD before refusing, so the rejected content
+        # can never be pushed whatever rollback the caller runs.
+        _run_git(["reset", "--soft", head_before], root)
+        msg = f"commit carries paths outside its mutation scope: {', '.join(stray)}"
+        raise RepairScopeViolation(msg)
     result = _run_git(["rev-parse", "HEAD"], root)
     return result.stdout.strip()
 
