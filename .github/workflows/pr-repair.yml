@@ -93,6 +93,7 @@ jobs:
       && github.event.pull_request.head.repo.full_name == github.repository
       && github.event.pull_request.head.ref == 'agent/l3-repair/cnv11-witness'
       && github.event.pull_request.number == 115
+      && github.event.review.commit_id == github.event.pull_request.head.sha
       && (
         github.event.review.state != 'commented'
         || (
