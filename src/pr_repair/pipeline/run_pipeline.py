@@ -313,13 +313,29 @@ def _resolve_fixed_threads(
     fixed = [f for f in plan.targeted_findings if f.finding_id in applied]
     if not fixed:
         return
-    if connector is None:
-        from pr_repair.connectors.github import GitHubConnector
+    # Same failure boundary as _post_implementer_comment: the repair is already
+    # verified and pushed, so a GitHub error answering a thread must neither stop
+    # the remaining threads nor the pipeline's own reports and completion.
+    handled = (OSError, RuntimeError, ValueError, TypeError, KeyError)
+    try:
+        if connector is None:
+            from pr_repair.connectors.github import GitHubConnector
 
-        connector = GitHubConnector(config.github_token)
-    responder = ToolThreadResponder(connector, post_comment=config.post_comment)
+            connector = GitHubConnector(config.github_token)
+        responder = ToolThreadResponder(connector, post_comment=config.post_comment)
+    except handled as exc:
+        log_event("thread_response_failed", pr_number=pr.pr_number, error=str(exc))
+        return
     for finding in fixed:
-        responder.respond(pr, finding, "fixed", commit_sha=commit_sha)
+        try:
+            responder.respond(pr, finding, "fixed", commit_sha=commit_sha)
+        except handled as exc:
+            log_event(
+                "thread_response_failed",
+                pr_number=pr.pr_number,
+                finding_id=finding.finding_id,
+                error=str(exc),
+            )
 
 
 def _planned_execution_stub(plan: RepairPlan) -> RepairExecution:

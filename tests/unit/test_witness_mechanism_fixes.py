@@ -221,6 +221,34 @@ def test_a_failed_refused_or_unpushed_repair_touches_no_thread() -> None:
         assert (connector.replies, connector.resolved) == ([], []), execution.status
 
 
+class _FlakyConnector(_Connector):
+    """Rejects the first reply, as GitHub does for a deleted comment."""
+
+    def reply_to_review_comment(
+        self, owner: str, repo: str, pr: int, comment_id: int, body: str
+    ) -> None:
+        if comment_id == 5001:
+            raise RuntimeError("422: comment not found")
+        super().reply_to_review_comment(owner, repo, pr, comment_id, body)
+
+
+def test_a_failed_thread_response_neither_raises_nor_stops_the_others() -> None:
+    first = _finding()
+    second = _finding(finding_id="f-2", thread_id="PRRT_2", comment_id=5002)
+    connector = _FlakyConnector()
+
+    _resolve_fixed_threads(
+        _config(),
+        _pr(),
+        _plan([first, second]),
+        _execution("completed", "pushed:abc123", ["f-1", "f-2"]),
+        connector,
+    )
+
+    assert connector.replies == [5002]
+    assert connector.resolved == ["PRRT_2"]
+
+
 def test_the_responder_gate_still_holds_when_comments_are_off() -> None:
     connector = _Connector()
     _resolve_fixed_threads(
