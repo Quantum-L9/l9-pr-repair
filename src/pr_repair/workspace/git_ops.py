@@ -70,7 +70,9 @@ def commit_changes(message: str, repo_root: Path | None, *, allowed_paths: list[
     target files, admitted under the write ceiling). Fail closed: an empty
     scope, or any changed path outside it, raises :class:`RepairScopeViolation`
     before anything is staged, so nothing outside the scope can be committed or
-    pushed. Only the scoped paths are staged. Returns the new commit SHA.
+    pushed. Only the scoped paths are staged. The commit is re-checked; if it
+    still carries an out-of-scope path (a commit hook staged one), it is taken
+    back off HEAD before the refusal. Returns the new commit SHA.
     """
     root = repo_root or Path.cwd()
     allowed = {path for path in allowed_paths if path}
@@ -81,11 +83,18 @@ def commit_changes(message: str, repo_root: Path | None, *, allowed_paths: list[
     if outside:
         msg = f"repair changed paths outside its mutation scope: {', '.join(outside)}"
         raise RepairScopeViolation(msg)
+    head_before = _run_git(["rev-parse", "HEAD"], root).stdout.strip()
     _run_git(["add", "-A", "--", *sorted(allowed)], root)
     _run_git(["commit", "-m", message], root)
-    committed = _run_git(["show", "--name-only", "--format=", "HEAD"], root).stdout.split("\n")
+    # -z: paths unquoted and NUL-separated, so a non-ASCII name matches its scope entry.
+    shown = _run_git(["show", "--name-only", "-z", "--format=", "HEAD"], root).stdout
+    committed = [path.strip("\n") for path in shown.split("\0")]
     stray = [path for path in committed if path and path not in allowed]
     if stray:
+        # Something (e.g. a commit hook) put an out-of-scope path into the commit.
+        # Take the commit back off HEAD before refusing, so the rejected content
+        # can never be pushed whatever rollback the caller runs.
+        _run_git(["reset", "--soft", head_before], root)
         msg = f"commit carries paths outside its mutation scope: {', '.join(stray)}"
         raise RepairScopeViolation(msg)
     result = _run_git(["rev-parse", "HEAD"], root)

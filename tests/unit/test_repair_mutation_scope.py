@@ -192,3 +192,40 @@ def test_commit_changes_requires_a_declared_scope() -> None:
 
 def test_git_ops_exposes_the_scope_violation_type() -> None:
     assert issubclass(git_ops.RepairScopeViolation, ValueError)
+
+
+def test_a_hook_staged_out_of_scope_path_is_taken_back_off_head(tmp_path: Path) -> None:
+    """A pre-commit hook that stages a stray file is caught after the commit,
+    and the rejected commit does not stay on HEAD (Codex P1 on #116)."""
+    root = tmp_path / "repo"
+    root.mkdir()
+    _repo(root)
+    hook = root / ".git" / "hooks" / "pre-commit"
+    hook.write_text("#!/bin/sh\necho x > stray.txt\ngit add stray.txt\n", encoding="utf-8")
+    hook.chmod(0o755)
+    (root / "docs" / "note.md").write_text("changed\n", encoding="utf-8")
+    head_before = _git(["rev-parse", "HEAD"], root).strip()
+
+    with pytest.raises(RepairScopeViolation, match="stray.txt"):
+        commit_changes("msg", root, allowed_paths=["docs/note.md"])
+
+    assert _git(["rev-parse", "HEAD"], root).strip() == head_before
+
+
+def test_a_non_ascii_path_inside_the_scope_commits(tmp_path: Path) -> None:
+    """Committed paths are read NUL-separated, so git's quoting of a non-ASCII
+    name does not turn an in-scope repair into a refusal (Codex P2 on #116)."""
+    root = tmp_path / "repo"
+    root.mkdir()
+    _repo(root)
+    name = "docs/café.md"
+    (root / name).write_text("one\n", encoding="utf-8")
+    _git(["add", name], root)
+    _git(["commit", "-m", "add"], root)
+    (root / name).write_text("two\n", encoding="utf-8")
+
+    sha = commit_changes("msg", root, allowed_paths=[name])
+
+    assert sha == _git(["rev-parse", "HEAD"], root).strip()
+    shown = _git(["show", "--name-only", "-z", "--format=", "HEAD"], root)
+    assert [p.strip("\n") for p in shown.split("\0") if p.strip("\n")] == [name]
