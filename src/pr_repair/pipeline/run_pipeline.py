@@ -183,6 +183,9 @@ def _run_pipeline_traced(
             llm_execution.model_dump(mode="json"),
         )
 
+    if execution is not None:
+        _resolve_fixed_threads(config, pr, plan, execution)
+
     pr_comment = build_pr_comment(
         execution or _planned_execution_stub(plan), classified_findings, proposals
     )
@@ -284,6 +287,39 @@ def _post_implementer_comment(config: AppConfig, pr: PRRef, body: str) -> None:
         KeyError,
     ) as exc:  # posting must never break local pipeline
         log_event("implementer_comment_failed", pr_number=pr.pr_number, error=str(exc))
+
+
+def _resolve_fixed_threads(
+    config: AppConfig,
+    pr: PRRef,
+    plan: RepairPlan,
+    execution: RepairExecution,
+    connector: object | None = None,
+) -> None:
+    """After a pushed repair, answer and resolve each applied finding's thread.
+
+    Only the existing :class:`ToolThreadResponder` contract is used: outcome
+    ``fixed`` with the pushed commit, gated by ``config.post_comment`` inside
+    the responder. Nothing happens unless the repair completed and was pushed;
+    a failed, refused, rolled-back or unpushed repair touches no thread.
+    """
+    from pr_repair.orchestration.tool_dispatcher import _commit_sha
+    from pr_repair.tools.responder import ToolThreadResponder
+
+    commit_sha = _commit_sha(execution.push_result)
+    if execution.status != "completed" or commit_sha is None:
+        return
+    applied = set(execution.applied_finding_ids)
+    fixed = [f for f in plan.targeted_findings if f.finding_id in applied]
+    if not fixed:
+        return
+    if connector is None:
+        from pr_repair.connectors.github import GitHubConnector
+
+        connector = GitHubConnector(config.github_token)
+    responder = ToolThreadResponder(connector, post_comment=config.post_comment)
+    for finding in fixed:
+        responder.respond(pr, finding, "fixed", commit_sha=commit_sha)
 
 
 def _planned_execution_stub(plan: RepairPlan) -> RepairExecution:

@@ -75,7 +75,12 @@ class CopilotAdapter:
             if path is not None:
                 item["file_path"] = path
             if isinstance(line, int):
-                item["line_start"] = line
+                # A multi-line suggestion anchors lines startLine..line; dropping
+                # startLine would replace only the last line of the range.
+                start = thread.get("startLine")
+                item["line_start"] = (
+                    start if isinstance(start, int) and 1 <= start <= line else line
+                )
                 item["line_end"] = line
 
             # A suggestion block with a concrete location is a deterministic autofix.
