@@ -191,7 +191,10 @@ jobs:
           PR_FIX_OUTPUT_DIR: ${{ runner.temp }}/pr-repair/runtime
           PR_FIX_VERIFY_COMMAND: make check
           PR_FIX_MODE: repair_verify_and_push
-          PR_FIX_POST_COMMENT: '0'
+          # Witness: lets the existing ToolThreadResponder (#117) reply to and
+          # resolve the thread of a finding it fixed and pushed. Its scope is this
+          # PR only: the job is guarded to this branch and to PR #115.
+          PR_FIX_POST_COMMENT: '1'
           PR_FIX_WRITE_CEILING: T1
           PR_FIX_ALLOW_PUSH: '1'
         run: |
