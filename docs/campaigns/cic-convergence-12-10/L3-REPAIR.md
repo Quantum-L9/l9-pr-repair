@@ -109,3 +109,33 @@ Foundation semantics that removed ambiguity:
 Genuine semantic gap: the brief requires a repair commit, but the recorded lane D
 direction keeps PR Repair at dry-run. These two cannot both hold until someone with
 authority over the permission ceiling decides between them.
+
+## Mutation-scope enforcement (founder P0 directive, 2026-12-11)
+
+**Declared.** The planner declares a repair's mutation scope:
+`build_repair_plan` sets `RepairPlan.target_files` from the repairable findings, and
+the plan is executable only within the write ceiling and outside protected paths
+(`src/pr_repair/planning/repair_planner.py`). The LLM lane gates each proposal per
+finding (`is_apply_eligible`, `src/pr_repair/repair/llm_apply.py`).
+
+**Not enforced (the gap).** At the commit,
+`src/pr_repair/workspace/git_ops.py` `commit_changes` ran `git add -A`. It
+committed whatever the worktree held after the patch and the verification
+command, and both lanes then pushed it.
+
+**Reproduced.** On `main` `e8809c0`: a T1 plan scoped to `docs/note.md`, whose
+verification command writes `.github/workflows/injected.yml` (a T2 path), ended
+`completed`. It committed both files and pushed.
+
+**Fix (one owner, fail closed).** `commit_changes` now takes a required
+`allowed_paths`. It raises `RepairScopeViolation` before staging when the scope is
+empty or any changed path lies outside it; untracked files and both sides of a
+rename count. It stages only the scoped paths and rechecks the commit. Callers pass
+their declared scope:
+
+- the deterministic executor passes `plan.target_files`;
+- the LLM lane passes the gated findings' paths, never what an LLM instruction or a
+  retry wrote.
+
+On a violation each lane's existing rollback runs and nothing is pushed. Tests:
+`tests/unit/test_repair_mutation_scope.py`.
