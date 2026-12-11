@@ -83,6 +83,9 @@ def apply_llm_proposals(
     instructions = _instructions(applicable)
     if not instructions:
         return None
+    # The mutation scope is declared by the gated findings, never by what an
+    # LLM-proposed instruction (or a retry) happens to write.
+    scope = sorted({finding.file_path for finding, _ in applicable if finding.file_path})
 
     checkout_pr_branch(pr_ref, repo_root)
     snapshot = snapshot_worktree(repo_root)
@@ -115,6 +118,7 @@ def apply_llm_proposals(
                     commit_sha = commit_changes(
                         f"fix(pr-{pr_ref.pr_number}): apply LLM-assisted repair (verified)",
                         repo_root,
+                        allowed_paths=scope,
                     )
                     push_changes(pr_ref.head_branch, repo_root)
                     push_result = f"pushed:{commit_sha}"

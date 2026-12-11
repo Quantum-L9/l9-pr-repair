@@ -109,6 +109,7 @@ def execute_repair_plan(
             commit_sha = commit_changes(
                 f"fix(pr-{plan.pr_ref.pr_number}): apply deterministic repair instructions",
                 root,
+                allowed_paths=plan.target_files,
             )
             push_changes(plan.pr_ref.head_branch, root)
             push_result = f"pushed:{commit_sha}"
