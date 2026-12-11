@@ -117,6 +117,7 @@ class GitHubConnector:
                   isResolved
                   path
                   line
+                  startLine
                   comments(first: 20) {
                     nodes {
                       id
