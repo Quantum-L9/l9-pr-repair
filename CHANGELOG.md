@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0 - 2026-12-11
+
+First release through Core's release engine (`.l9/release.json`, adapter
+`python-uv`, version authority `pyproject.toml`).
+
+- Review admission: authenticated, enabled review-tool reviews start the PR
+  Repair job, Copilot's webhook identity included (#109, #110).
+- GitGuardian adapter retired; Core's gitleaks check owns secret scanning
+  (#102, #111).
+- A repair commits only inside its plan's declared mutation scope and fails
+  closed otherwise (#116).
+- Multi-line review suggestions keep their full range, and a pushed repair
+  answers and resolves its review thread (#117).
+- Dependencies are declared by their PEP 503 normalized names (#118).
+- Repository execution moved to make-v2 under Core (#104).
+
 ## v3
 
 - Removed generated caches and bytecode artifacts.
