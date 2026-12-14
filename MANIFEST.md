@@ -1,11 +1,12 @@
 # Consolidated Manifest
 
-Files: 226
+Files: 238
 
 ## Contents
 
 - `.coderabbit.yaml`
 - `.env.example`
+- `.github/CODEOWNERS`
 - `.github/dependabot.yml`
 - `.github/governance/execution-profiles.yaml`
 - `.github/governance/promotion-policy.yaml`
@@ -15,19 +16,22 @@ Files: 226
 - `.github/governance/semgrep-identity-map.yaml`
 - `.github/governance/semgrep-policy.yaml`
 - `.github/governance/waivers.yaml`
+- `.github/pull_request_template.md`
+- `.github/workflows/deep-plan.yml`
 - `.github/workflows/l9-analysis.yml`
 - `.github/workflows/l9-lint-test.yml`
-- `.github/workflows/l9-nightly.yml`
 - `.github/workflows/pr-checks.yml`
 - `.github/workflows/pr-repair.yml`
 - `.gitignore`
+- `.l9/core-stamp.json`
 - `.l9/corpus/findings/.gitkeep`
 - `.l9/corpus/learning/.gitkeep`
 - `.l9/corpus/manifest.json`
 - `.l9/corpus/policy/.gitkeep`
 - `.l9/corpus/rules/.gitkeep`
 - `.l9/corpus/telemetry/.gitkeep`
-- `.pre-commit-config.yaml`
+- `.l9/release.json`
+- `.l9/repo-workflow.json`
 - `AGENT.md`
 - `ARCHITECTURE.md`
 - `CHANGELOG.md`
@@ -39,6 +43,7 @@ Files: 226
 - `README.md`
 - `ROADMAP.md`
 - `RUNTIME_MODEL.md`
+- `Repo.mk`
 - `Unknown file.env.local.example`
 - `changed_files_manifest.json`
 - `contracts/ARTIFACT_CONTRACT.md`
@@ -61,12 +66,13 @@ Files: 226
 - `docs/archive/SERVICE_MANIFEST.md`
 - `docs/archive/llms.txt`
 - `docs/archive/make_pr_pipeline_v2_1.plan.md`
+- `docs/campaigns/ci-fr01/lanes/PR-REPAIR-FIRST-USE.md`
+- `docs/campaigns/cic-convergence-12-10/L3-REPAIR.md`
 - `examples/Unknown file.gitkeep`
 - `examples/agent_review_payload.json`
 - `prompts/unpack_analysis_prompt.md`
 - `pyproject.toml`
 - `recursive_audit_report.md`
-- `requirements-ci.txt`
 - `router-shim/README.md`
 - `router-shim/package.json`
 - `router-shim/setup.sh`
@@ -167,8 +173,11 @@ Files: 226
 - `src/pr_repair/workspace/__init__.py`
 - `src/pr_repair/workspace/git_ops.py`
 - `src/pr_repair/workspace/worktree.py`
+- `tests/architecture/test_dependency_name_normalization.py`
 - `tests/compliance/test_comment_priority_contract.py`
 - `tests/compliance/test_pipeline_role.py`
+- `tests/compliance/test_pr_repair_review_admission.py`
+- `tests/compliance/test_pr_repair_workflow_defaults.py`
 - `tests/compliance/test_review_only_governance_outputs.py`
 - `tests/fixtures/github_open_prs.json`
 - `tests/fixtures/github_review_comments.json`
@@ -216,9 +225,11 @@ Files: 226
 - `tests/unit/test_priority_order.py`
 - `tests/unit/test_redaction.py`
 - `tests/unit/test_repair_executor.py`
+- `tests/unit/test_repair_mutation_scope.py`
 - `tests/unit/test_repair_planner.py`
 - `tests/unit/test_report_builder.py`
 - `tests/unit/test_review_ingest.py`
+- `tests/unit/test_review_ingest_admission.py`
 - `tests/unit/test_router_shim_pin_contract.py`
 - `tests/unit/test_run_artifact_writer.py`
 - `tests/unit/test_taxonomy.py`
@@ -227,6 +238,7 @@ Files: 226
 - `tests/unit/test_trace.py`
 - `tests/unit/test_validator_recommender.py`
 - `tests/unit/test_webhook_tool_detection.py`
+- `tests/unit/test_witness_mechanism_fixes.py`
 - `tests/unit/test_worktree.py`
 - `uv.lock`
 - `validation_report.md`
