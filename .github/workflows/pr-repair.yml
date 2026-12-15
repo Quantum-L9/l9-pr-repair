@@ -57,9 +57,12 @@ on:
 
 # Least-privilege. Read-only is sufficient for dry-run actuation. Enabling
 # vars.PR_REPAIR_POST_COMMENT=1 additionally requires `pull-requests: write`.
+# CNV-11 WITNESS (bounded activation, campaign cic-convergence-12-10): this
+# branch-only copy may push one T1 repair to its own PR. It is never merged;
+# after the witness the file is restored byte-identical to main.
 permissions:
-  contents: read
-  pull-requests: read
+  contents: write
+  pull-requests: write
 
 concurrency:
   group: pr-repair-${{ github.event.pull_request.number }}
@@ -88,6 +91,9 @@ jobs:
     if: >-
       vars.PR_REPAIR_ENABLED == 'true'
       && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.head.ref == 'agent/l3-repair/cnv11-witness'
+      && github.event.pull_request.number == 115
+      && github.event.review.commit_id == github.event.pull_request.head.sha
       && (
         github.event.review.state != 'commented'
         || (
@@ -110,6 +116,20 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
 
+      # Witness: bind a local head branch to the REVIEWED sha, so the
+      # executor's `git checkout <head_branch>` finds it and repairs exactly
+      # the reviewed content. Its plain (non-force) push is then rejected if
+      # the remote branch moved after the review: fail closed on drift.
+      - name: Bind the head branch to the reviewed commit; commit identity
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git checkout -B "$HEAD_REF" "$HEAD_SHA"
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -130,6 +150,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
+          # Witness: admit the runner temp dir through ingest's IO-root guard.
+          PR_REPAIR_IO_ROOT: ${{ runner.temp }}
           # Per-tool enable gate (evidence-based). Copilot's review-thread channel
           # is confirmed; CodeRabbit/Sonar stay off until a repo
           # confirms their live shape and flips the matching variable. A detected
@@ -144,7 +166,7 @@ jobs:
           set +e
           PYTHONPATH=src uv run --no-sync --no-build python -m pr_repair ingest-review \
             --event-path "$GITHUB_EVENT_PATH" \
-            --output artifacts/agent_review_payload.json
+            --output "$RUNNER_TEMP/pr-repair/agent_review_payload.json"
           rc=$?
           set -e
           if [ "$rc" -eq 0 ]; then
@@ -163,17 +185,23 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          PR_FIX_PAYLOAD_PATH: artifacts/agent_review_payload.json
-          PR_FIX_MODE: ${{ vars.PR_REPAIR_MODE || 'dry_run' }}
-          PR_FIX_POST_COMMENT: ${{ vars.PR_REPAIR_POST_COMMENT || '0' }}
-          PR_FIX_WRITE_CEILING: ${{ vars.PR_REPAIR_WRITE_CEILING || 'T1' }}
-          # Hardcoded off: this workflow never pushes. Pushing is a deliberate,
-          # reviewed workflow change, not a toggle.
-          PR_FIX_ALLOW_PUSH: '0'
+          # Witness: payload and runtime output live outside the checkout, so the
+          # executor's clean-worktree check passes and `git add -A` stages only
+          # the repair. Verification uses the make-v2 `check` phase.
+          PR_FIX_PAYLOAD_PATH: ${{ runner.temp }}/pr-repair/agent_review_payload.json
+          PR_FIX_OUTPUT_DIR: ${{ runner.temp }}/pr-repair/runtime
+          PR_FIX_VERIFY_COMMAND: make check
+          PR_FIX_MODE: repair_verify_and_push
+          # Witness: lets the existing ToolThreadResponder (#117) reply to and
+          # resolve the thread of a finding it fixed and pushed. Its scope is this
+          # PR only: the job is guarded to this branch and to PR #115.
+          PR_FIX_POST_COMMENT: '1'
+          PR_FIX_WRITE_CEILING: T1
+          PR_FIX_ALLOW_PUSH: '1'
         run: |
           # Fail closed if the produced payload is somehow absent/empty: the
           # downstream bot must never run on a missing payload.
-          test -s artifacts/agent_review_payload.json \
+          test -s "$RUNNER_TEMP/pr-repair/agent_review_payload.json" \
             || { echo "::error::expected payload is missing/empty"; exit 1; }
           PYTHONPATH=src uv run --no-sync --no-build python -m pr_repair run
 
@@ -183,6 +211,5 @@ jobs:
         with:
           name: pr-repair-runtime
           path: |
-            runtime/pr_repair/
-            artifacts/agent_review_payload.json
+            ${{ runner.temp }}/pr-repair/
           if-no-files-found: ignore
