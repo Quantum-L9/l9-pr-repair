@@ -1,0 +1,19 @@
+{
+  "description": "Byte-identical copies of the l9-ci-debt-resolver delegation contracts this repository answers as the bounded proposer (ADR-002; resolver ADR-RESOLVER-030). The resolver stays their owner; a change upstream is a re-copy with a new revision and digest, never an edit here.",
+  "schemas": [
+    {
+      "file": "pr-repair-request.schema.json",
+      "owner": "Quantum-L9/l9-ci-debt-resolver",
+      "source_path": "schemas/resolver/pr-repair-request.schema.json",
+      "source_revision": "dfe813bc3b2ea2ae793a8009abc1d1f05fc8c484",
+      "sha256": "c7594b0125769914318c943ce22ac5f04ceaf475257e3df6c46a68aa4d2c2350"
+    },
+    {
+      "file": "pr-repair-proposal.schema.json",
+      "owner": "Quantum-L9/l9-ci-debt-resolver",
+      "source_path": "schemas/resolver/pr-repair-proposal.schema.json",
+      "source_revision": "dfe813bc3b2ea2ae793a8009abc1d1f05fc8c484",
+      "sha256": "eb04f9675672079e79fffe7a375e46b6711dd17e2237c8a0b83ef45b05c0ce6d"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "callback": {
+    "callback_id": "callback_edf6d49bd78786f32e9418bdae24be87c1f9aa4bfb04100cfb8e790658f88531",
+    "nonce": "0b52d117a1f835f557c2bb7a6d9d700121af69e8cf78e96b382b841fecd86d94",
+    "signature_algorithm": "HMAC-SHA256"
+  },
+  "classification": {
+    "category": "test_failure",
+    "confidence_bucket": "low",
+    "failed_command_hash": "2b01214d32c382dbc73bf6b493bedb7926324af27bad3ee888f66774b9b114c8",
+    "normalized_error_signatures": [
+      "assertion failed"
+    ],
+    "remediation_eligibility": "approval_required"
+  },
+  "constraints": {
+    "allowed_remediation_classes": [
+      "configuration",
+      "dependency",
+      "bounded_source",
+      "generated_file"
+    ],
+    "maximum_changed_files": 10,
+    "maximum_changed_lines": 500,
+    "maximum_operations": 50,
+    "protected_paths_enforced": true,
+    "remote_authority_granted": false,
+    "validation_required": true
+  },
+  "created_at": "2026-12-16T00:58:59.411929Z",
+  "expires_at": "2026-12-16T01:13:59.411929Z",
+  "failure_fingerprint": "failure_9477f20227cba3e7146b0978cbcb0073a857df5fbaa311eee55584ad88fa2a6d",
+  "idempotency_key": "pr_repair_idempotency_3dbf8a640fbf973bf18cd3aa0849f49685f80a4ef8bca342028336088f25291b",
+  "limitations": [],
+  "repository_context": {
+    "allowed_path_tokens": [
+      "path_4cb4d3aea47cd11fba146da032229740a57616a387c38c4d36cd1f67ab858d82"
+    ],
+    "capability_profile": [
+      "python"
+    ],
+    "contract_ids": [],
+    "entity_ids": [
+      "entity-1"
+    ],
+    "finding_ids": [],
+    "language_families": [
+      "python"
+    ],
+    "related_test_ids": [],
+    "snapshot_id_hash": "79c6d61344be00e74b64db50b5b9639bbfd2d845d2d686ec380526eb898a9d8a"
+  },
+  "repository_pseudonym": "repository_32289afd9ccc6995c2f15a4ea396f6e294e3d1e0a1d794010f7c015384fe68bc",
+  "request_id": "pr_repair_request_3dbf8a640fbf973bf18cd3aa0849f49685f80a4ef8bca342028336088f25291b",
+  "schema_version": "l9.pr-repair-request/v1"
+}

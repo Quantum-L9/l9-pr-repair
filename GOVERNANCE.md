@@ -7,7 +7,7 @@ pipeline_role: standalone_pr_assistant
 debt_pipeline_authority: false
 remote_mutation_default: false
 verification_authority: local_only
-resolver_delegation_implemented: false
+resolver_delegation_implemented: proposer_only
 ```
 
 `PR_Repair` is a standalone pull-request repair assistant. It is **not** part of
@@ -17,9 +17,10 @@ the L9 debt pipeline in v0.1, and it is not the debt pipeline's repair owner —
 This has to be stated because two systems were each built as the organisation's
 repair owner. `l9-ci-debt-resolver` defines a bounded delegation protocol,
 `l9.pr-repair-request/v1` and `l9.pr-repair-proposal/v1`, in which a delegate
-may propose and never conclude. **This repository does not implement it.**
-Neither token appears anywhere in this tree. Instead it runs a complete parallel
-loop: its own finding model, clustering, classification, approval gate,
+may propose and never conclude. Since ADR-002 this repository implements the
+**proposer side only** (`src/pr_repair/delegation/`): it answers a request with a
+signed proposal and has no mutation authority there. Separately, and until
+ADR-002's third stage removes it, it still carries a complete parallel loop: its own finding model, clustering, classification, approval gate,
 protected-path policy, worktree isolation, patch generation and application,
 verification, learning, and rollback.
 
@@ -48,6 +49,13 @@ Changing this means picking one of two outcomes deliberately: implement the
 resolver's request/proposal protocol here and drop this repository's executor,
 verification, and push path — or have the resolver retire its delegation phase.
 Leaving both systems claiming repair ownership is what v0.1 rules out.
+
+**Decision (2026-12-16, [ADR-002](docs/adr/ADR-002-bounded-proposer.md)):** the
+first outcome is taken. This repository becomes the resolver's bounded
+proposer, in three stages: the request/proposal protocol with push still off;
+one proven round trip; then removal of this repository's executor,
+verification and push path. The pipeline-role block above changes only as each
+stage lands.
 
 ## Write ceilings
 

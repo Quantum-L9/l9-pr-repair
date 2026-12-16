@@ -1,10 +1,9 @@
-"""v0.1 boundary: this repository is a standalone PR assistant.
+"""Pipeline role: a standalone PR assistant that is also the resolver's proposer.
 
 `l9-ci-debt-resolver` defines a bounded delegation protocol in which a delegate
-may propose and never conclude. This repository does not implement it, and runs
-a complete parallel repair loop instead. Two systems each built as the
-organisation's repair owner is duplicate authority by design intent; v0.1
-resolves it by scope, and these tests keep the declaration honest.
+may propose and never conclude. Since ADR-002 this repository implements the
+proposer side only (`src/pr_repair/delegation/`); its own parallel repair loop
+stays until ADR-002's third stage. These tests keep the declaration honest.
 """
 
 from __future__ import annotations
@@ -38,7 +37,7 @@ def test_repository_declares_itself_a_standalone_pr_assistant() -> None:
         "debt_pipeline_authority": False,
         "remote_mutation_default": False,
         "verification_authority": "local_only",
-        "resolver_delegation_implemented": False,
+        "resolver_delegation_implemented": "proposer_only",
     }
 
 
@@ -51,7 +50,7 @@ def test_delegation_declaration_matches_the_source(contract: str) -> None:
     rather than leaving the repository silently claiming to be standalone while
     acting as a delegate.
     """
-    implemented = _declared_role()["resolver_delegation_implemented"] is True
+    implemented = _declared_role()["resolver_delegation_implemented"] in {True, "proposer_only"}
     present = any(
         contract in path.read_text(encoding="utf-8", errors="ignore")
         for path in (ROOT / "src").rglob("*.py")

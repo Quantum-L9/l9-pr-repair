@@ -1,0 +1,11 @@
+{
+  "description": "A request built by l9-ci-debt-resolver build_pr_repair_request, recorded in that repository at tests/fixtures/delegation/pr-repair-request.recorded.json (Quantum-L9/l9-ci-debt-resolver#114) and copied byte-identically. Pseudonymous: no real repository or path appears in it.",
+  "fixtures": [
+    {
+      "file": "pr-repair-request.recorded.json",
+      "source_repository": "Quantum-L9/l9-ci-debt-resolver",
+      "source_path": "tests/fixtures/delegation/pr-repair-request.recorded.json",
+      "sha256": "71377dfa3cab77fef7d6c7d4bb8851225aa7c55989fe57b96a0b222ac7307126"
+    }
+  ]
+}
