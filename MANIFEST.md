@@ -1,6 +1,6 @@
 # Consolidated Manifest
 
-Files: 238
+Files: 237
 
 ## Contents
 
@@ -18,7 +18,6 @@ Files: 238
 - `.github/governance/waivers.yaml`
 - `.github/pull_request_template.md`
 - `.github/workflows/deep-plan.yml`
-- `.github/workflows/l9-analysis.yml`
 - `.github/workflows/l9-lint-test.yml`
 - `.github/workflows/pr-checks.yml`
 - `.github/workflows/pr-repair.yml`
