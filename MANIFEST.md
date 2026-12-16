@@ -1,6 +1,6 @@
 # Consolidated Manifest
 
-Files: 237
+Files: 246
 
 ## Contents
 
@@ -56,6 +56,7 @@ Files: 237
 - `docs/actuation/validation_report.yaml`
 - `docs/adr/0001-llm-request-tier-depth-extension.md`
 - `docs/adr/ADR-001-corpus-highway.md`
+- `docs/adr/ADR-002-bounded-proposer.md`
 - `docs/archive/AGENT.md`
 - `docs/archive/DEFERRED.md`
 - `docs/archive/FINAL_READINESS_CHECKLIST.md`
@@ -97,6 +98,11 @@ Files: 237
 - `src/pr_repair/corpus/__init__.py`
 - `src/pr_repair/corpus/corpus_reader.py`
 - `src/pr_repair/corpus/corpus_writer.py`
+- `src/pr_repair/delegation/__init__.py`
+- `src/pr_repair/delegation/proposer.py`
+- `src/pr_repair/delegation/schemas/PROVENANCE.json`
+- `src/pr_repair/delegation/schemas/pr-repair-proposal.schema.json`
+- `src/pr_repair/delegation/schemas/pr-repair-request.schema.json`
 - `src/pr_repair/errors.py`
 - `src/pr_repair/governance/__init__.py`
 - `src/pr_repair/governance/approval_gate.py`
@@ -178,6 +184,9 @@ Files: 237
 - `tests/compliance/test_pr_repair_review_admission.py`
 - `tests/compliance/test_pr_repair_workflow_defaults.py`
 - `tests/compliance/test_review_only_governance_outputs.py`
+- `tests/delegation/test_bounded_proposer.py`
+- `tests/fixtures/delegation/PROVENANCE.json`
+- `tests/fixtures/delegation/pr-repair-request.recorded.json`
 - `tests/fixtures/github_open_prs.json`
 - `tests/fixtures/github_review_comments.json`
 - `tests/fixtures/tools/copilot_review_context.json`

@@ -12,11 +12,6 @@
       "channel": "telemetry",
       "format": "autofix-telemetry/v1",
       "description": "Per-rule success rates, promotion candidates, false positive signals"
-    },
-    {
-      "channel": "learning",
-      "format": "learning-packets/v1",
-      "description": "Repeated failure patterns, agent recommendations, validator recommendations"
     }
   ],
   "consumes": [
