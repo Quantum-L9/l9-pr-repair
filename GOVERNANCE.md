@@ -49,6 +49,13 @@ resolver's request/proposal protocol here and drop this repository's executor,
 verification, and push path — or have the resolver retire its delegation phase.
 Leaving both systems claiming repair ownership is what v0.1 rules out.
 
+**Decision (2026-12-16, [ADR-002](docs/adr/ADR-002-bounded-proposer.md)):** the
+first outcome is taken. This repository becomes the resolver's bounded
+proposer, in three stages: the request/proposal protocol with push still off;
+one proven round trip; then removal of this repository's executor,
+verification and push path. The pipeline-role block above changes only as each
+stage lands.
+
 ## Write ceilings
 
 The system MUST respect configured ceilings for repair execution. Plans exceeding configured risk or write bounds MUST require approval.
