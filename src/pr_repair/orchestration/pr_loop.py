@@ -21,6 +21,7 @@ from pr_repair.config import AppConfig
 from pr_repair.planning.approval_gate import requires_human_approval
 from pr_repair.planning.repair_planner import build_repair_plan
 from pr_repair.repair.repair_executor import execute_repair_plan
+from pr_repair.retry_guard import claim, exclusive
 from pr_repair.runtime.pr_state_store import CIStatus, PRRepairState, PRStateStore, ReviewStatus
 from pr_repair.types import Finding, PRRef, RepairExecution, RepairPlan
 
@@ -109,6 +110,11 @@ class PRLoopOrchestrator:
         self.repo_root = repo_root
 
     def on_pr_event(self, pr_ref: PRRef, *, head_repo_full_name: str | None = None) -> PRLoopResult:
+        scope = (pr_ref.repo_full_name.casefold(), pr_ref.pr_number)
+        with exclusive(self.state_store.root / ".event-locks", scope):
+            return self._event_locked(pr_ref, head_repo_full_name)
+
+    def _event_locked(self, pr_ref: PRRef, head_repo_full_name: str | None) -> PRLoopResult:
         state = self.state_store.get_or_create(
             repo_full_name=pr_ref.repo_full_name,
             pr_number=pr_ref.pr_number,
@@ -160,9 +166,27 @@ class PRLoopOrchestrator:
             )
         if not plan.executable:
             return self._block(state, "plan_not_executable")
+        # The native executor checks the actual guarded bytes after checkout.
+        # Injected executors have no checkout contract; only changed edits count.
+        if self.repair_executor is not execute_repair_plan:
+            edits: list[object] = [
+                (
+                    f.file_path,
+                    f.line_start,
+                    f.line_end,
+                    f.replacement_text if f.replacement_text is not None else f.suggested_fix,
+                )
+                for f in plan.targeted_findings
+            ]
+            scope = (pr_ref.repo_full_name.casefold(), pr_ref.pr_number)
+            if not edits or not claim(self.state_store.root / ".attempts", scope, edits):
+                return self._block(state, TerminalBlocker.repeated_same_failure)
         state.attempt += 1
         self.state_store.save(state)
         execution = self.repair_executor(plan, self.app_config, self.repo_root)
+        if execution.status == "repeated_same_failure":
+            state.attempt -= 1
+            return self._block(state, TerminalBlocker.repeated_same_failure)
         if execution.status == "completed":
             state.last_repair_commit = execution.push_result
             self.state_store.save(state)
