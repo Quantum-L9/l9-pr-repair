@@ -32,3 +32,11 @@ The shared-diagnosis pilot lets one cause, investigated once and confirmed by a 
   - an authorized trusted caller.
 - `tests/delegation/test_incident_reference.py` holds the consumer side: a pinned, valid review is cited; off-contract, unpinned or expired reviews are refused; changed diagnosis bytes are refused; uncovered requests are refused.
 - After l9-ci-debt-intelligence merges its contract, re-copy the schema with the `main` revision as `source_revision`.
+
+## Amendment 2026-12-19: opt-in CLI caller; provenance reconciled
+
+- **A caller exists.** `pr-repair propose` (`src/pr_repair/delegation/command.py`) is an opt-in command. With `--review`, `--diagnosis` and `--trusted-review-sha256` it calls `propose_with_diagnosis`; without them it calls the plain proposer. Supplying only some of the three is refused. Nothing else in this repository calls the module, and no existing command changed. The "dormant" consequence above now reads: dormant unless an operator invokes this command.
+- **The pin is caller-supplied.** No active-review register exists, so decision 4 cannot be met by a lookup. The command takes the pin as an explicit argument and the caller answers for its origin. It must come from the operator's independent record, never from the review file. This is weaker than decision 4 and does not replace it.
+- **Still operator-owned, still unprovisioned.** The active-review register and its reviewer authority. When the register exists, the pin is read from it at the time of use and the argument is retired.
+- **Callback key.** Read only from the `PR_REPAIR_CALLBACK_KEY` environment variable; a missing key or one under 32 bytes is refused. Every refusal exits non-zero and writes no output file.
+- **Provenance reconciliation: done.** `PROVENANCE.json` records `source_revision` `c0d279814846d344abe5a9daef1e5938b8d8237d` (the l9-ci-debt-intelligence `main` merge) for `incident-review.schema.json`. The schema at that revision is byte-identical to the copy here (sha256 `d618feae1599b06c00ee08e722fa6099029786ddfb0de5eb0c83b863ec00df02`), so no re-copy was needed.
