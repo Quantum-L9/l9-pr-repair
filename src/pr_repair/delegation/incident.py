@@ -1,4 +1,9 @@
-"""Read an independently approved diagnosis for a specific live request."""
+"""Read an independently approved diagnosis for a specific live request.
+
+Consumes ``l9.incident-review/v1``, owned by Quantum-L9/l9-ci-debt-intelligence
+(ADR-INTEL-034) and copied byte-identically into ``schemas/`` (PROVENANCE.json).
+pr-repair never owns or edits that contract (ADR-003).
+"""
 
 import hashlib
 import hmac
@@ -6,7 +11,14 @@ import re
 from datetime import datetime, timedelta
 from typing import Any
 
+from jsonschema.exceptions import ValidationError
+
 from .proposer import ProposalRefused, ProposedOperation, _digest, _parse_time, _validator, propose
+
+REVIEW_CONTRACT = "l9.incident-review/v1"
+CANDIDATE_CONTRACT = "l9.incident-candidate/v1"
+OBSERVATION_CONTRACT = "l9.incident-observation/v1"
+REVIEW_SCHEMA = "incident-review.schema.json"
 
 
 def diagnosis_reference(
@@ -19,11 +31,15 @@ def diagnosis_reference(
 ) -> str:
     """Pin must come from the active trusted review register, never the candidate."""
     _validator("pr-repair-request.schema.json").validate(request)
+    try:
+        _validator(REVIEW_SCHEMA).validate(review)
+    except ValidationError as error:
+        raise ProposalRefused(f"review violates {REVIEW_CONTRACT}: {error.message}") from error
     if not hmac.compare_digest(_digest(review), trusted_review_sha256):
         raise ProposalRefused("untrusted review")
     created, expires = _parse_time(review["issued_at"]), _parse_time(review["expires_at"])
     if not (
-        review["version"] == "review-v1"
+        review["schema_version"] == REVIEW_CONTRACT
         and review["decision"] == "confirmed"
         and created <= now < expires <= created + timedelta(hours=1)
         and _parse_time(request["created_at"]) <= created
@@ -37,7 +53,7 @@ def diagnosis_reference(
     group = review["candidate"]
     members = group["members"]
     if (
-        group["version"] != "candidate-v1"
+        group["schema_version"] != CANDIDATE_CONTRACT
         or len(members) < 2
         or not re.fullmatch("[a-f0-9]{64}", group["symptom"])
         or len({m["repo"] for m in members}) != len(members)
@@ -45,7 +61,7 @@ def diagnosis_reference(
         or len({m["evidence"] for m in members}) != len(members)
         or any(
             _parse_time(m["expires"]) < expires
-            or m["version"] != "observation-v1"
+            or m["schema_version"] != OBSERVATION_CONTRACT
             or m["symptom"] != group["symptom"]
             or not re.fullmatch("repository_[a-f0-9]{64}", m["repo"])
             or not all(
