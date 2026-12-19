@@ -9,6 +9,7 @@ ADR-RESOLVER-025..030).
 
 from __future__ import annotations
 
+from .incident import diagnosis_reference, propose_with_diagnosis
 from .proposer import (
     PROPOSAL_CONTRACT,
     REQUEST_CONTRACT,
@@ -24,5 +25,7 @@ __all__ = [
     "REQUIRED_VALIDATION_CLASSES",
     "ProposalRefused",
     "ProposedOperation",
+    "diagnosis_reference",
     "propose",
+    "propose_with_diagnosis",
 ]

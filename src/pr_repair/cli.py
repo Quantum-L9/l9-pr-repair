@@ -16,6 +16,7 @@ from pathlib import Path
 
 from pr_repair import review_ingest
 from pr_repair.config import load_config, resolve_verify_command
+from pr_repair.delegation import command as propose_command
 from pr_repair.pipeline.run_pipeline import run_pipeline
 from pr_repair.state_store import StateStore
 from pr_repair.types import ExecutionMode
@@ -54,6 +55,15 @@ def build_parser() -> argparse.ArgumentParser:
         default=os.getenv("GITHUB_EVENT_NAME", "pull_request_review"),
     )
     ingest_parser.add_argument("--enabled-tools", default=None)
+
+    propose_parser = subparsers.add_parser(
+        "propose",
+        help=(
+            "Answer one resolver request file with one signed proposal file (ADR-002/003). "
+            f"The callback key is read only from {propose_command.CALLBACK_KEY_ENVIRONMENT}."
+        ),
+    )
+    propose_command.add_arguments(propose_parser)
     return parser
 
 
@@ -77,6 +87,11 @@ def main() -> int:
             event_name=args.event_name,
             enabled_tools=enabled_tools,
         )
+
+    # The bounded proposer reads files and signs; it needs no bot runtime config
+    # and never reaches the executor.
+    if args.command == "propose":
+        return propose_command.run(args)
 
     config = load_config()
 
