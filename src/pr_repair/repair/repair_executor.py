@@ -18,6 +18,7 @@ from pr_repair.logging import log_event
 from pr_repair.planning.approval_gate import requires_human_approval
 from pr_repair.repair.patch_applier import apply_patch_instructions
 from pr_repair.repair.patch_generator import generate_patch_instructions
+from pr_repair.retry_guard import exclusive, reserve_instructions, state_root
 from pr_repair.types import ExecutionMode, RepairExecution, RepairPlan, ReviewDisposition
 from pr_repair.verification.native_runner import run_verification
 from pr_repair.workspace.git_ops import (
@@ -45,12 +46,25 @@ def execute_repair_plan(
             status="approval_required",
         )
 
+    with exclusive(state_root(root) / "worktrees", str(root.resolve())):
+        return _execute_locked(plan, config, root)
+
+
+def _execute_locked(plan: RepairPlan, config: AppConfig, root: Path) -> RepairExecution:
     ensure_clean_worktree(root)
     checkout_pr_branch(plan.pr_ref, root)
+    instructions = generate_patch_instructions(plan, root)
+    if instructions and not reserve_instructions(root, plan.pr_ref, instructions):
+        return RepairExecution(
+            execution_id=str(uuid.uuid4()),
+            pr_ref=plan.pr_ref,
+            plan_id=plan.plan_id,
+            mode=plan.execution_mode,
+            status="repeated_same_failure",
+        )
     backup_ref = create_backup_ref(plan.pr_ref, root)
 
     try:
-        instructions = generate_patch_instructions(plan, root)
         if not instructions:
             return RepairExecution(
                 execution_id=str(uuid.uuid4()),

@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "l9://intelligence/incident-review/v1",
+  "title": "L9 Intelligence Incident Review",
+  "description": "A human reviewer's confirmation that one cause explains every member of an l9.incident-candidate/v1, bound to an immutable redacted diagnosis document by its SHA-256. Quantum-L9/l9-ci-debt-intelligence owns this contract (ADR-INTEL-034). A review is trusted only when the SHA-256 of its canonical JSON (sorted keys, compact separators, UTF-8) is the current pin in an independent, revocable active-review register. It never carries operations. Self-contained so consumers can copy it byte-identically (Quantum-L9/l9-pr-repair, ADR-003); $defs.candidate and $defs.member must equal incident-candidate.schema.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "decision",
+    "candidate",
+    "issued_at",
+    "expires_at",
+    "diagnosis_sha256"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "l9.incident-review/v1"
+    },
+    "decision": {
+      "const": "confirmed"
+    },
+    "candidate": {
+      "$ref": "#/$defs/candidate"
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "diagnosis_sha256": {
+      "$ref": "#/$defs/digest"
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "symptom", "members"],
+      "properties": {
+        "schema_version": {
+          "const": "l9.incident-candidate/v1"
+        },
+        "symptom": {
+          "$ref": "#/$defs/digest"
+        },
+        "members": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/member"
+          }
+        }
+      }
+    },
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "repo",
+        "expires",
+        "snapshot",
+        "request",
+        "evidence",
+        "symptom"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "l9.incident-observation/v1"
+        },
+        "repo": {
+          "type": "string",
+          "pattern": "^repository_[a-f0-9]{64}$"
+        },
+        "expires": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "snapshot": {
+          "$ref": "#/$defs/digest"
+        },
+        "request": {
+          "$ref": "#/$defs/digest"
+        },
+        "evidence": {
+          "$ref": "#/$defs/digest"
+        },
+        "symptom": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    }
+  }
+}

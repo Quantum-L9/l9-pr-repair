@@ -31,6 +31,7 @@ from pr_repair.llm.contract import ProposedPatch
 from pr_repair.logging import log_event
 from pr_repair.priorities import is_within_write_ceiling
 from pr_repair.repair.patch_applier import apply_patch_instructions
+from pr_repair.retry_guard import exclusive, reserve_instructions, state_root
 from pr_repair.types import (
     ExecutionMode,
     Finding,
@@ -87,12 +88,36 @@ def apply_llm_proposals(
     # LLM-proposed instruction (or a retry) happens to write.
     scope = sorted({finding.file_path for finding, _ in applicable if finding.file_path})
 
+    with exclusive(state_root(repo_root) / "worktrees", str(repo_root.resolve())):
+        return _apply_locked(pr_ref, config, repo_root, regenerate, instructions, scope)
+
+
+def _apply_locked(
+    pr_ref: PRRef,
+    config: AppConfig,
+    repo_root: Path,
+    regenerate: Regenerate | None,
+    instructions: list[dict[str, object]],
+    scope: list[str],
+) -> RepairExecution:
     checkout_pr_branch(pr_ref, repo_root)
     snapshot = snapshot_worktree(repo_root)
     attempt = 0
+    previous: VerificationReport | None = None
 
     try:
         while True:
+            if not reserve_instructions(repo_root, pr_ref, instructions):
+                return _execution(
+                    pr_ref,
+                    config,
+                    "repeated_same_failure",
+                    [],
+                    [],
+                    previous,
+                    0,
+                    None,
+                )
             applied = apply_patch_instructions(instructions, repo_root)
             modified = applied.modified_files
             applied_finding_ids = applied.applied_finding_ids
@@ -148,6 +173,7 @@ def apply_llm_proposals(
                     None,
                 )
 
+            previous = verification
             attempt += 1
             instructions = _instructions(regenerate(verification.stderr))
             if not instructions:
@@ -189,7 +215,7 @@ def _execution(
     status: str,
     modified: list[str],
     applied_finding_ids: list[str],
-    verification: VerificationReport,
+    verification: VerificationReport | None,
     retries: int,
     push_result: str | None,
 ) -> RepairExecution:
