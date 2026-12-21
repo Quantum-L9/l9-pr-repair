@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
+import threading
 from pathlib import Path
 
 import pytest
 
 from pr_repair.repair.patch_applier import apply_patch_instructions
-from pr_repair.retry_guard import reserve_instructions, state_root
+from pr_repair.retry_guard import claim, reserve_instructions, state_root
 from pr_repair.types import PRRef
 
 PR = PRRef(
@@ -104,3 +108,72 @@ def test_state_inside_the_worktree_is_refused(repo: Path, monkeypatch: pytest.Mo
     monkeypatch.setenv("L9_REPAIR_STATE_DIR", str(repo / "state"))
     with pytest.raises(ValueError, match="outside the worktree"):
         state_root(repo)
+
+
+_RESERVE = """
+import sys
+from pathlib import Path
+from pr_repair.retry_guard import reserve_instructions
+from pr_repair.types import PRRef
+
+pr = PRRef(repo_owner="owner", repo_name="example", pr_number=4, title="t",
+           head_branch="topic", base_branch="main", head_sha="head", is_draft=False,
+           author="fixture")
+edit = {"op": "replace_range", "file_path": "f.py", "line_start": 1, "line_end": 1,
+        "expected_block": ["OLD"], "replacement": "NEW"}
+if len(sys.argv) > 2:
+    sys.stdin.readline()
+print(reserve_instructions(Path(sys.argv[1]), pr, [edit]))
+"""
+
+
+def _process(repo: Path, state: Path, *, wait: bool = False) -> subprocess.Popen[str]:
+    source = str(Path(__file__).resolve().parents[2] / "src")
+    environment = {**os.environ, "PYTHONPATH": source, "L9_REPAIR_STATE_DIR": str(state)}
+    argv = [sys.executable, "-c", _RESERVE, str(repo), *(["wait"] if wait else [])]
+    return subprocess.Popen(
+        argv, env=environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
+    )
+
+
+def test_a_claim_survives_a_restart(repo: Path, tmp_path: Path) -> None:
+    state = tmp_path / "state"
+    # A fresh process each time: nothing but the state directory carries the claim.
+    first = _process(repo, state).communicate(timeout=60)[0]
+    second = _process(repo, state).communicate(timeout=60)[0]
+    assert (first.strip(), second.strip()) == ("True", "False")
+    # The file was never written, so the refusal comes from the claim alone.
+    assert (repo / "f.py").read_text(encoding="utf-8") == "OLD\nKEEP\n"
+    # A different state directory holds no claim.
+    assert _process(repo, tmp_path / "other").communicate(timeout=60)[0].strip() == "True"
+
+
+def test_concurrent_processes_claim_the_same_edit_once(repo: Path, tmp_path: Path) -> None:
+    state = tmp_path / "state"
+    racers = [_process(repo, state, wait=True) for _ in range(8)]
+    # Every process is started and blocked on stdin; release them together.
+    for racer in racers:
+        assert racer.stdin is not None
+        racer.stdin.write("\n")
+        racer.stdin.flush()
+    results = sorted(racer.communicate(timeout=60)[0].strip() for racer in racers)
+    assert results == ["False"] * 7 + ["True"]
+
+
+def test_concurrent_threads_claim_the_same_identity_once(tmp_path: Path) -> None:
+    directory = tmp_path / "claims"
+    count = 32
+    barrier = threading.Barrier(count)
+    results: list[bool] = []
+
+    def race() -> None:
+        barrier.wait(timeout=30)
+        results.append(claim(directory, ("owner/example", 4), ["edit"]))
+
+    threads = [threading.Thread(target=race) for _ in range(count)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=60)
+    assert sorted(results) == [False] * (count - 1) + [True]
+    assert len(list(directory.iterdir())) == 1
