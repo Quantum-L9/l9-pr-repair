@@ -8,6 +8,11 @@
 | **Scope** | l9-pr-repair, l9-ci-debt-intelligence, l9-ci-debt-resolver |
 | **Counterpart** | l9-ci-debt-intelligence ADR-INTEL-034; l9-ci-debt-resolver ADR-RESOLVER-031 |
 
+> **Note 2026-12-21 (founder decision FO-21): this path is unwired.** Learning comes only from CI
+> failures and the fixes that resolved them, never from reviews or comments. `pr-repair propose`
+> refuses `--review`, `--diagnosis` and `--trusted-review-sha256` unless
+> `PR_REPAIR_REVIEW_CITATION_ENABLED=1` is set; it is off by default. Nothing is deleted (FO-22).
+
 ## Context
 
 The shared-diagnosis pilot lets one cause, investigated once and confirmed by a human reviewer, be cited by distinct local repair cases in different repositories. PR_Repair is the bounded proposer for the resolver (ADR-002). It needs to read the reviewer's confirmation and cite it in a local proposal. Before this record, the review, candidate and observation formats were checked inline with no owner.

@@ -74,6 +74,7 @@ def _review(members: list[dict[str, str]] | None = None) -> dict[str, Any]:
 @pytest.fixture
 def files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv(command.CALLBACK_KEY_ENVIRONMENT, KEY)
+    monkeypatch.setenv(command.REVIEW_OPT_IN, "1")
     monkeypatch.setattr(command, "_now", lambda: NOW)
     (tmp_path / "request.json").write_text(json.dumps(REQUEST), encoding="utf-8")
     (tmp_path / "diagnosis.md").write_bytes(DIAGNOSIS)
@@ -178,6 +179,31 @@ def test_propose_with_a_pinned_review_cites_the_diagnosis(
     assert proposal["rationale"].startswith("Local triage. Reviewed diagnosis sha256=")
     assert review["diagnosis_sha256"] in proposal["rationale"]
     assert _member()["evidence"] in proposal["rationale"]
+
+
+@pytest.mark.parametrize("value", [None, "0", "true"])
+@pytest.mark.parametrize("kept", [slice(0, 2), slice(2, 4), slice(4, 6), slice(0, 6)])
+def test_review_arguments_are_off_by_default(
+    files: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    kept: slice,
+    value: str | None,
+) -> None:
+    """FO-21: a valid, pinned review is refused too, without the explicit opt-in."""
+    if value is None:
+        monkeypatch.delenv(command.REVIEW_OPT_IN)
+    else:
+        monkeypatch.setenv(command.REVIEW_OPT_IN, value)
+    arguments = _shared(files, _review())[kept]
+    message = _assert_refused(files, capsys, _run(monkeypatch, files, *arguments))
+    assert command.REVIEW_OPT_IN in message
+
+
+def test_plain_propose_needs_no_review_opt_in(files: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(command.REVIEW_OPT_IN)
+    assert _run(monkeypatch, files) == 0
+    _assert_signed(_proposal(files))
 
 
 @pytest.mark.parametrize("key", [None, "", "k" * 31])
