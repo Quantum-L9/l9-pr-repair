@@ -11,17 +11,47 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import os
+import sys
 from pathlib import Path
+from typing import Any
 
-from pr_repair import review_ingest
-from pr_repair.config import load_config, resolve_verify_command
 from pr_repair.delegation import command as propose_command
-from pr_repair.pipeline.run_pipeline import run_pipeline
-from pr_repair.state_store import StateStore
 from pr_repair.types import ExecutionMode
-from pr_repair.verification.native_runner import run_verification
-from pr_repair.verification.report_builder import build_verification_markdown
+
+# The executor, verification and review-ingest paths load only when a command
+# that needs them runs, so `propose` (the bounded proposer, ADR-002) never
+# imports patching, push or rollback machinery. The names remain attributes of
+# this module (PEP 562), so callers and tests that patch them keep working.
+_LAZY_ATTRIBUTES: dict[str, tuple[str, str | None]] = {
+    "review_ingest": ("pr_repair.review_ingest", None),
+    "load_config": ("pr_repair.config", "load_config"),
+    "resolve_verify_command": ("pr_repair.config", "resolve_verify_command"),
+    "run_pipeline": ("pr_repair.pipeline.run_pipeline", "run_pipeline"),
+    "StateStore": ("pr_repair.state_store", "StateStore"),
+    "run_verification": ("pr_repair.verification.native_runner", "run_verification"),
+    "build_verification_markdown": (
+        "pr_repair.verification.report_builder",
+        "build_verification_markdown",
+    ),
+}
+
+
+def __getattr__(name: str) -> Any:
+    if name not in _LAZY_ATTRIBUTES:
+        msg = f"module {__name__!r} has no attribute {name!r}"
+        raise AttributeError(msg)
+    module_name, attribute = _LAZY_ATTRIBUTES[name]
+    module = importlib.import_module(module_name)
+    value = module if attribute is None else getattr(module, attribute)
+    globals()[name] = value
+    return value
+
+
+def _lazy(name: str) -> Any:
+    """Resolve through the module, so a value patched onto it is the one used."""
+    return getattr(sys.modules[__name__], name)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -80,12 +110,14 @@ def main() -> int:
             if args.enabled_tools is not None
             else None
         )
-        return review_ingest.run(
-            output=args.output,
-            context=args.context,
-            event_path=args.event_path,
-            event_name=args.event_name,
-            enabled_tools=enabled_tools,
+        return int(
+            _lazy("review_ingest").run(
+                output=args.output,
+                context=args.context,
+                event_path=args.event_path,
+                event_name=args.event_name,
+                enabled_tools=enabled_tools,
+            )
         )
 
     # The bounded proposer reads files and signs; it needs no bot runtime config
@@ -93,7 +125,7 @@ def main() -> int:
     if args.command == "propose":
         return propose_command.run(args)
 
-    config = load_config()
+    config = _lazy("load_config")()
 
     if args.command == "run":
         updates: dict[str, object] = {}
@@ -103,17 +135,17 @@ def main() -> int:
             updates["payload_path"] = Path(args.payload_path)
         if updates:
             config = config.model_copy(update=updates)
-        return run_pipeline(config)
+        return int(_lazy("run_pipeline")(config))
 
     if args.command == "verify":
-        report = run_verification(resolve_verify_command(config))
-        store = StateStore(config.output_dir)
-        store.write_markdown("verification_report.md", build_verification_markdown(report))
-        return 0 if report.success else report.exit_code
+        report = _lazy("run_verification")(_lazy("resolve_verify_command")(config))
+        store = _lazy("StateStore")(config.output_dir)
+        store.write_markdown("verification_report.md", _lazy("build_verification_markdown")(report))
+        return 0 if report.success else int(report.exit_code)
 
     if args.command == "learn":
         config = config.model_copy(update={"mode": ExecutionMode.learn_only})
-        return run_pipeline(config)
+        return int(_lazy("run_pipeline")(config))
 
     msg = f"Unsupported command: {args.command}"
     raise ValueError(msg)
