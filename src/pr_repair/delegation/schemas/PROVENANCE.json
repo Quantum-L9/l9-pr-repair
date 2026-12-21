@@ -19,7 +19,7 @@
       "file": "incident-review.schema.json",
       "owner": "Quantum-L9/l9-ci-debt-intelligence",
       "source_path": "schemas/intelligence/incident-review.schema.json",
-      "source_revision": "bf91d07e3f111b69d04ad70c3f23caa1d3eeaf8b",
+      "source_revision": "c0d279814846d344abe5a9daef1e5938b8d8237d",
       "sha256": "d618feae1599b06c00ee08e722fa6099029786ddfb0de5eb0c83b863ec00df02"
     }
   ]
