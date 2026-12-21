@@ -24,6 +24,7 @@ from .incident import propose_with_diagnosis
 from .proposer import _MINIMUM_KEY_BYTES, ProposalRefused, ProposedOperation, propose
 
 CALLBACK_KEY_ENVIRONMENT = "PR_REPAIR_CALLBACK_KEY"
+REVIEW_OPT_IN = "PR_REPAIR_REVIEW_CITATION_ENABLED"
 REFUSED = 2
 _OPERATION_FIELDS = frozenset(
     {
@@ -111,6 +112,12 @@ def _build(args: argparse.Namespace) -> dict[str, Any]:
             f"{CALLBACK_KEY_ENVIRONMENT} must hold at least {_MINIMUM_KEY_BYTES} bytes"
         )
     shared = (args.review, args.diagnosis, args.trusted_review_sha256)
+    # Unwired by default (ADR-003 note of 2026-12-21, FO-21).
+    if any(item is not None for item in shared) and os.environ.get(REVIEW_OPT_IN) != "1":
+        raise ProposalRefused(
+            "--review, --diagnosis and --trusted-review-sha256 are off; "
+            f"set {REVIEW_OPT_IN}=1 to opt in"
+        )
     if any(item is not None for item in shared) and not all(item is not None for item in shared):
         raise ProposalRefused(
             "--review, --diagnosis and --trusted-review-sha256 are given together or not at all"
