@@ -1,6 +1,6 @@
 # Consolidated Manifest
 
-Files: 246
+Files: 256
 
 ## Contents
 
@@ -57,6 +57,7 @@ Files: 246
 - `docs/adr/0001-llm-request-tier-depth-extension.md`
 - `docs/adr/ADR-001-corpus-highway.md`
 - `docs/adr/ADR-002-bounded-proposer.md`
+- `docs/adr/ADR-003-reviewed-diagnosis-citation.md`
 - `docs/archive/AGENT.md`
 - `docs/archive/DEFERRED.md`
 - `docs/archive/FINAL_READINESS_CHECKLIST.md`
@@ -99,8 +100,11 @@ Files: 246
 - `src/pr_repair/corpus/corpus_reader.py`
 - `src/pr_repair/corpus/corpus_writer.py`
 - `src/pr_repair/delegation/__init__.py`
+- `src/pr_repair/delegation/command.py`
+- `src/pr_repair/delegation/incident.py`
 - `src/pr_repair/delegation/proposer.py`
 - `src/pr_repair/delegation/schemas/PROVENANCE.json`
+- `src/pr_repair/delegation/schemas/incident-review.schema.json`
 - `src/pr_repair/delegation/schemas/pr-repair-proposal.schema.json`
 - `src/pr_repair/delegation/schemas/pr-repair-request.schema.json`
 - `src/pr_repair/errors.py`
@@ -151,6 +155,7 @@ Files: 246
 - `src/pr_repair/repo_context/loader.py`
 - `src/pr_repair/repo_context/path_policy.py`
 - `src/pr_repair/repo_context/rules.py`
+- `src/pr_repair/retry_guard.py`
 - `src/pr_repair/review_ingest.py`
 - `src/pr_repair/rollback/__init__.py`
 - `src/pr_repair/rollback/git_rollback.py`
@@ -184,7 +189,11 @@ Files: 246
 - `tests/compliance/test_pr_repair_review_admission.py`
 - `tests/compliance/test_pr_repair_workflow_defaults.py`
 - `tests/compliance/test_review_only_governance_outputs.py`
+- `tests/conftest.py`
 - `tests/delegation/test_bounded_proposer.py`
+- `tests/delegation/test_incident_reference.py`
+- `tests/delegation/test_propose_cli.py`
+- `tests/delegation/test_proposer_runtime_isolation.py`
 - `tests/fixtures/delegation/PROVENANCE.json`
 - `tests/fixtures/delegation/pr-repair-request.recorded.json`
 - `tests/fixtures/github_open_prs.json`
@@ -236,6 +245,7 @@ Files: 246
 - `tests/unit/test_repair_mutation_scope.py`
 - `tests/unit/test_repair_planner.py`
 - `tests/unit/test_report_builder.py`
+- `tests/unit/test_retry_guard.py`
 - `tests/unit/test_review_ingest.py`
 - `tests/unit/test_review_ingest_admission.py`
 - `tests/unit/test_router_shim_pin_contract.py`
