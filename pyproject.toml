@@ -1,6 +1,6 @@
 [project]
 name = "pr-repair"
-version = "0.4.0"
+version = "0.5.0"
 description = "Deterministic Implementer Bot for L9-governed repositories."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -37,7 +37,7 @@ class GitHubConnector:
                 "Authorization": f"Bearer {token}",
                 "Accept": "application/vnd.github+json",
                 "X-GitHub-Api-Version": "2022-11-28",
-                "User-Agent": "pr-repair/0.4.0",
+                "User-Agent": "pr-repair/0.5.0",
             }
         )
 
