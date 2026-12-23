@@ -2,10 +2,22 @@
 
 ## Unreleased
 
-- The bounded proposer answers `l9.pr-repair-request/v2`. An operation is signed
-  only when it cites evidence the request states; a version 1 request is refused.
+## 0.5.0 - 2026-12-23
+
+The first tag that contains the bounded proposer. Nothing is enabled by
+installing it.
+
+- `pr-repair propose` answers a repair request from `l9-ci-debt-resolver` with a
+  signed proposal and changes nothing itself (ADR-002, #124, #129).
+- It answers `l9.pr-repair-request/v2`. An operation is signed only when it cites
+  evidence the request states; a version 1 request is refused (#133).
 - ADR-002 Amendment 1: this repository keeps its own repair loop (owner decision
-  FO-22), and resolver delegation no longer waits for its removal.
+  FO-22), and resolver delegation no longer waits for its removal (#133).
+- A repair that repeats an earlier effective edit is refused (#125).
+- A proposal can cite an independently reviewed diagnosis (ADR-003, #125). Review
+  arguments are refused unless explicitly enabled (FO-21, #130).
+- The copied Core workflow caller is gone; Core runs its own checks (#124).
+- `make validate` names the paths when `MANIFEST.md` is stale (#132).
 
 ## 0.4.0 - 2026-12-11
 
