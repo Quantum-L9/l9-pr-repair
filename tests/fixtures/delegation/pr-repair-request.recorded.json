@@ -1,12 +1,15 @@
 {
   "callback": {
-    "callback_id": "callback_edf6d49bd78786f32e9418bdae24be87c1f9aa4bfb04100cfb8e790658f88531",
-    "nonce": "0b52d117a1f835f557c2bb7a6d9d700121af69e8cf78e96b382b841fecd86d94",
+    "callback_id": "callback_3a2af2259f31ccf0f70abaf5cc4174c1607b8a96ca9d1a75ea6d9143362e5ad1",
+    "nonce": "34d775db398b408d92a956065aecbc3ac865989d2b77d1777d7756a621e277eb",
     "signature_algorithm": "HMAC-SHA256"
   },
   "classification": {
     "category": "test_failure",
     "confidence_bucket": "low",
+    "evidence_id_hashes": [
+      "bede0afc9d2dfc11b2fab7d953343361377cca601ad8cb49a76e2e947ab0f1fb"
+    ],
     "failed_command_hash": "2b01214d32c382dbc73bf6b493bedb7926324af27bad3ee888f66774b9b114c8",
     "normalized_error_signatures": [
       "assertion failed"
@@ -27,10 +30,10 @@
     "remote_authority_granted": false,
     "validation_required": true
   },
-  "created_at": "2026-12-16T00:58:59.411929Z",
-  "expires_at": "2026-12-16T01:13:59.411929Z",
-  "failure_fingerprint": "failure_9477f20227cba3e7146b0978cbcb0073a857df5fbaa311eee55584ad88fa2a6d",
-  "idempotency_key": "pr_repair_idempotency_3dbf8a640fbf973bf18cd3aa0849f49685f80a4ef8bca342028336088f25291b",
+  "created_at": "2026-12-22T23:01:35.995859Z",
+  "expires_at": "2026-12-22T23:16:35.995859Z",
+  "failure_fingerprint": "failure_2fd70839c5307338df52f5e78c4357e7c0cf3a390f8d025edc2c5f901b8b7d8a",
+  "idempotency_key": "pr_repair_idempotency_a94ee144d1947fb84d70ee786551ac826db5e95bece65c421ce510d630f9d7fb",
   "limitations": [],
   "repository_context": {
     "allowed_path_tokens": [
@@ -51,6 +54,6 @@
     "snapshot_id_hash": "79c6d61344be00e74b64db50b5b9639bbfd2d845d2d686ec380526eb898a9d8a"
   },
   "repository_pseudonym": "repository_32289afd9ccc6995c2f15a4ea396f6e294e3d1e0a1d794010f7c015384fe68bc",
-  "request_id": "pr_repair_request_3dbf8a640fbf973bf18cd3aa0849f49685f80a4ef8bca342028336088f25291b",
-  "schema_version": "l9.pr-repair-request/v1"
+  "request_id": "pr_repair_request_a94ee144d1947fb84d70ee786551ac826db5e95bece65c421ce510d630f9d7fb",
+  "schema_version": "l9.pr-repair-request/v2"
 }

@@ -40,7 +40,7 @@ _OPERATION_FIELDS = frozenset(
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
-        "--request", required=True, help="Path to an l9.pr-repair-request/v1 JSON file."
+        "--request", required=True, help="Path to an l9.pr-repair-request/v2 JSON file."
     )
     parser.add_argument("--rationale", required=True, help="Locally written rationale text.")
     parser.add_argument(
@@ -49,7 +49,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         help=(
             "Path to a JSON array of operations, each an object with exactly path_token, "
             "expected_file_sha256, expected_text_sha256, replacement_text, "
-            "evidence_id_hashes (array of strings) and justification. "
+            "evidence_id_hashes (array of the request's classification.evidence_id_hashes) "
+            "and justification. "
             "Omitted or empty: the answer is 'unsupported'."
         ),
     )

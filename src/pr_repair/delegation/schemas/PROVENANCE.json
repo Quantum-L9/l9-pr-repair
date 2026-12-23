@@ -5,8 +5,8 @@
       "file": "pr-repair-request.schema.json",
       "owner": "Quantum-L9/l9-ci-debt-resolver",
       "source_path": "schemas/resolver/pr-repair-request.schema.json",
-      "source_revision": "dfe813bc3b2ea2ae793a8009abc1d1f05fc8c484",
-      "sha256": "c7594b0125769914318c943ce22ac5f04ceaf475257e3df6c46a68aa4d2c2350"
+      "source_revision": "6d6b706fd6d6f7d35fd99c4fa0d2389818d74909",
+      "sha256": "19a36834029c0116c9a0561f61d4eb844f39e53cb50ffd524935b0c4e4c4020e"
     },
     {
       "file": "pr-repair-proposal.schema.json",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "l9://resolver/pr-repair-request/v1",
+  "$id": "l9://resolver/pr-repair-request/v2",
   "title": "L9 Resolver PR Repair Request",
   "type": "object",
   "additionalProperties": false,
@@ -20,7 +20,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "l9.pr-repair-request/v1"
+      "const": "l9.pr-repair-request/v2"
     },
     "request_id": {
       "type": "string",
@@ -76,7 +76,8 @@
         "confidence_bucket",
         "remediation_eligibility",
         "failed_command_hash",
-        "normalized_error_signatures"
+        "normalized_error_signatures",
+        "evidence_id_hashes"
       ],
       "properties": {
         "category": {
@@ -111,6 +112,17 @@
           "items": {
             "type": "string",
             "maxLength": 1000
+          },
+          "uniqueItems": true
+        },
+        "evidence_id_hashes": {
+          "description": "SHA-256 of each evidence identity behind this classification. An operation is accepted only when it cites at least one of them.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
           },
           "uniqueItems": true
         }
@@ -216,6 +228,7 @@
           "maximum": 100
         },
         "maximum_changed_lines": {
+          "description": "Counted by the resolver when it accepts a proposal. The delegate never sees the original text, so it cannot count changed lines itself.",
           "type": "integer",
           "minimum": 1,
           "maximum": 10000

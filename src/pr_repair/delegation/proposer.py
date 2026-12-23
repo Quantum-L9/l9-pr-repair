@@ -1,11 +1,16 @@
 """Answer one resolver request with one signed proposal, and nothing else.
 
 The proposer is deliberately small. It validates the request against the
-resolver's own schema, enforces the request's constraints locally (fail closed:
-a proposal the resolver would refuse is never produced), and signs the proposal
-the way the resolver verifies it: HMAC-SHA256 over the unsigned document as
-sorted-key compact JSON. Lists the resolver sorts when it loads a proposal are
-emitted sorted, so the signed bytes survive its re-parse.
+resolver's own schema, enforces the request's constraints locally (fail closed),
+and signs the proposal the way the resolver verifies it: HMAC-SHA256 over the
+unsigned document as sorted-key compact JSON. Lists the resolver sorts when it
+loads a proposal are emitted sorted, so the signed bytes survive its re-parse.
+
+Every operation must cite evidence the request states
+(``classification.evidence_id_hashes``): the resolver accepts no other. One
+limit is not checked here, because it cannot be. ``maximum_changed_lines``
+counts lines against the original text, which a request never carries, so the
+resolver counts them when it accepts the proposal.
 
 Without operations it answers ``unsupported``, which the protocol defines as a
 complete, honest answer. It never reads a repository, generates a patch, writes
@@ -26,7 +31,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-REQUEST_CONTRACT = "l9.pr-repair-request/v1"
+REQUEST_CONTRACT = "l9.pr-repair-request/v2"
 PROPOSAL_CONTRACT = "l9.pr-repair-proposal/v1"
 REQUIRED_VALIDATION_CLASSES = frozenset(
     {"original_failure", "targeted_test", "affected_contract", "graph_delta"}
@@ -151,6 +156,11 @@ def _enforce_constraints(
         raise ProposalRefused("proposal references a path token the request did not allow")
     if len({item["path_token"] for item in operations}) > int(constraints["maximum_changed_files"]):
         raise ProposalRefused("proposal exceeds the request's changed-file limit")
+    stated = set(request["classification"]["evidence_id_hashes"])
+    for item in operations:
+        cited = set(item["evidence_id_hashes"])
+        if not cited or not cited <= stated:
+            raise ProposalRefused("each operation must cite only evidence the request states")
     if not REQUIRED_VALIDATION_CLASSES <= validation_classes:
         raise ProposalRefused("proposal must request every required validation class")
 

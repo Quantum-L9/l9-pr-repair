@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The bounded proposer answers `l9.pr-repair-request/v2`. An operation is signed
+  only when it cites evidence the request states; a version 1 request is refused.
+- ADR-002 Amendment 1: this repository keeps its own repair loop (owner decision
+  FO-22), and resolver delegation no longer waits for its removal.
+
 ## 0.4.0 - 2026-12-11
 
 First release through Core's release engine (`.l9/release.json`, adapter

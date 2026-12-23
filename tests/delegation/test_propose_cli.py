@@ -142,6 +142,14 @@ def test_plain_propose_writes_a_signed_unsupported_answer(
 def test_plain_propose_with_operations_is_proposed(
     files: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    request = {
+        **REQUEST,
+        "classification": {
+            **REQUEST["classification"],
+            "evidence_id_hashes": ["c" * 64, "d" * 64],
+        },
+    }
+    (files / "request.json").write_text(json.dumps(request), encoding="utf-8")
     operation = {
         "path_token": TOKEN,
         "expected_file_sha256": "a" * 64,
