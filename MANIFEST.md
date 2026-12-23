@@ -1,6 +1,6 @@
 # Consolidated Manifest
 
-Files: 256
+Files: 259
 
 ## Contents
 
@@ -31,6 +31,7 @@ Files: 256
 - `.l9/corpus/telemetry/.gitkeep`
 - `.l9/release.json`
 - `.l9/repo-workflow.json`
+- `.l9/repository-manifest.json`
 - `AGENT.md`
 - `ARCHITECTURE.md`
 - `CHANGELOG.md`
@@ -80,6 +81,7 @@ Files: 256
 - `router-shim/shim.mjs`
 - `runtime/ARTIFACT_CONTRACT.md`
 - `runtime/Unknown file.gitkeep`
+- `scripts/check_manifest.py`
 - `sonar-project.properties`
 - `src/pr_repair/__init__.py`
 - `src/pr_repair/__main__.py`
@@ -185,6 +187,7 @@ Files: 256
 - `src/pr_repair/workspace/worktree.py`
 - `tests/architecture/test_dependency_name_normalization.py`
 - `tests/compliance/test_comment_priority_contract.py`
+- `tests/compliance/test_manifest_check.py`
 - `tests/compliance/test_pipeline_role.py`
 - `tests/compliance/test_pr_repair_review_admission.py`
 - `tests/compliance/test_pr_repair_workflow_defaults.py`

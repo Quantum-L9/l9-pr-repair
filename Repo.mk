@@ -5,7 +5,8 @@
 #
 # CI parity:
 #   setup     -> the locked `uv sync --locked --no-build` every workflow runs
-#   validate  -> the package and its shipped contracts load
+#   validate  -> the package and its shipped contracts load; MANIFEST.md lists
+#                exactly the tracked files
 #   check     -> ruff check and ruff format --check over src/, the scope
 #                l9-lint-test.yml lints (SOURCE_DIR)
 #   test-fast -> the bounded selection a pull request runs (l9-lint-test.yml,
@@ -64,10 +65,11 @@ repo-setup: ## Install the pinned uv (when Core provides it), sync the locked en
 	@"$(BIN)/mypy" --version
 	@"$(BIN)/python" -B -c "import pytest; print('pytest', pytest.__version__)"
 
-repo-validate: ## The package imports and its shipped contracts parse
+repo-validate: ## The package imports, its shipped contracts parse and MANIFEST.md is current
 	@PYTHONPATH=src "$(BIN)/python" -B -c "import pr_repair.cli"
 	@"$(BIN)/python" -B -c "import json, pathlib; json.loads(pathlib.Path('contracts/agent-review-payload.schema.json').read_text(encoding='utf-8'))"
 	@"$(BIN)/python" -B -c "import pathlib, yaml; yaml.safe_load(pathlib.Path('contracts/fix_matrix.yaml').read_text(encoding='utf-8'))"
+	@"$(BIN)/python" -B scripts/check_manifest.py
 
 repo-check: ## Ruff lint and format check over src/
 	@"$(BIN)/ruff" --version

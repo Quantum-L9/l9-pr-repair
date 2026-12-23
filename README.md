@@ -104,5 +104,9 @@ l9-ci manifest generate --repository-root . --output MANIFEST.md --tracked-only
 l9-ci manifest check    --repository-root . --output MANIFEST.md --tracked-only
 ```
 
+`make validate` fails when the list is stale (`scripts/check_manifest.py`) and
+names the paths, so it is caught before the nightly run.
+`.l9/repository-manifest.json` declares the SDK as the generator.
+
 `MANIFEST.json` is unrelated: it is the pack inventory of the
 `pr_repair_github_pr_loop_pack` distribution and is not read by Assurance.

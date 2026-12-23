@@ -1,0 +1,8 @@
+{
+  "schema": "l9.repository-manifest-generator/v1",
+  "manifest": "MANIFEST.md",
+  "generator": {
+    "kind": "l9-ci-sdk",
+    "tracked_only": true
+  }
+}
