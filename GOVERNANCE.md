@@ -16,11 +16,12 @@ the L9 debt pipeline in v0.1, and it is not the debt pipeline's repair owner —
 
 This has to be stated because two systems were each built as the organisation's
 repair owner. `l9-ci-debt-resolver` defines a bounded delegation protocol,
-`l9.pr-repair-request/v1` and `l9.pr-repair-proposal/v1`, in which a delegate
+`l9.pr-repair-request/v2` and `l9.pr-repair-proposal/v1`, in which a delegate
 may propose and never conclude. Since ADR-002 this repository implements the
 **proposer side only** (`src/pr_repair/delegation/`): it answers a request with a
-signed proposal and has no mutation authority there. Separately, and until
-ADR-002's third stage removes it, it still carries a complete parallel loop: its own finding model, clustering, classification, approval gate,
+signed proposal and has no mutation authority there. Separately, it carries a
+complete parallel loop, which stays by owner decision (FO-22, ADR-002
+Amendment 1): its own finding model, clustering, classification, approval gate,
 protected-path policy, worktree isolation, patch generation and application,
 verification, learning, and rollback.
 
@@ -56,6 +57,11 @@ proposer, in three stages: the request/proposal protocol with push still off;
 one proven round trip; then removal of this repository's executor,
 verification and push path. The pipeline-role block above changes only as each
 stage lands.
+
+**Amended (2026-12-22, ADR-002 Amendment 1):** the third stage is withdrawn.
+This repository keeps its loop, inert on the delegated path, and the resolver
+reports delegation `supported` only after a signed round trip on the deployed
+path is witnessed.
 
 ## Write ceilings
 

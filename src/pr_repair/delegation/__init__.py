@@ -1,6 +1,6 @@
 """Bounded proposer for the debt resolver's delegation protocol (ADR-002).
 
-This package answers an ``l9.pr-repair-request/v1`` with an
+This package answers an ``l9.pr-repair-request/v2`` with an
 ``l9.pr-repair-proposal/v1`` and concludes nothing: it writes no file, pushes no
 branch, reruns no job and verifies no fix. The resolver owns both contracts and
 re-verifies every proposal before anything is applied (resolver

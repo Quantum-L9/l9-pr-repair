@@ -3,7 +3,8 @@
 `l9-ci-debt-resolver` defines a bounded delegation protocol in which a delegate
 may propose and never conclude. Since ADR-002 this repository implements the
 proposer side only (`src/pr_repair/delegation/`); its own parallel repair loop
-stays until ADR-002's third stage. These tests keep the declaration honest.
+stays, inert on the delegated path (ADR-002 Amendment 1). These tests keep the
+declaration honest.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ WORKFLOW = ROOT / ".github" / "workflows" / "pr-repair.yml"
 
 # The resolver's delegation contracts. Implementing either is a deliberate
 # architectural decision that must also flip the declaration below.
-DELEGATION_CONTRACTS = ("l9.pr-repair-request/v1", "l9.pr-repair-proposal/v1")
+DELEGATION_CONTRACTS = ("l9.pr-repair-request/v2", "l9.pr-repair-proposal/v1")
 
 
 def _declared_role() -> dict[str, object]:

@@ -14,6 +14,7 @@ import copy
 import hashlib
 import hmac
 import json
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -84,7 +85,7 @@ def _operation(token: str) -> ProposedOperation:
         expected_file_sha256="a" * 64,
         expected_text_sha256="b" * 64,
         replacement_text="return value\n",
-        evidence_id_hashes=("d" * 64, "c" * 64),
+        evidence_id_hashes=tuple(REQUEST["classification"]["evidence_id_hashes"]),
         justification="replace the asserted value",
     )
 
@@ -158,6 +159,51 @@ def test_requests_constraints_are_enforced_before_signing(
     arguments.update(overrides)
     with pytest.raises(ProposalRefused, match=message):
         propose(REQUEST, callback_key=KEY, now=NOW, rationale="refused", **arguments)
+
+
+def test_the_request_alone_says_what_an_operation_must_cite() -> None:
+    """F-1: under v1 this digest had to be handed over outside the contract."""
+    token = REQUEST["repository_context"]["allowed_path_tokens"][0]
+    proposal = propose(
+        REQUEST,
+        callback_key=KEY,
+        now=NOW,
+        remediation_class="bounded_source",
+        operations=[_operation(token)],
+        requested_validation_classes=sorted(REQUIRED_VALIDATION_CLASSES),
+        rationale="answered from the request alone",
+    )
+    [operation] = proposal["operations"]
+    assert operation["evidence_id_hashes"] == REQUEST["classification"]["evidence_id_hashes"]
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [(), ("f" * 64,)],
+    ids=["cites-nothing", "cites-evidence-the-request-does-not-state"],
+)
+def test_an_operation_with_other_evidence_is_never_signed(extra: tuple[str, ...]) -> None:
+    token = REQUEST["repository_context"]["allowed_path_tokens"][0]
+    stated = tuple(REQUEST["classification"]["evidence_id_hashes"]) if extra else ()
+    operation = replace(_operation(token), evidence_id_hashes=(*stated, *extra))
+    with pytest.raises(ProposalRefused, match="evidence the request states"):
+        propose(
+            REQUEST,
+            callback_key=KEY,
+            now=NOW,
+            remediation_class="bounded_source",
+            operations=[operation],
+            requested_validation_classes=sorted(REQUIRED_VALIDATION_CLASSES),
+            rationale="refused",
+        )
+
+
+def test_a_version_one_request_is_refused_by_the_schema() -> None:
+    request = copy.deepcopy(REQUEST)
+    request["schema_version"] = "l9.pr-repair-request/v1"
+    del request["classification"]["evidence_id_hashes"]
+    with pytest.raises(ValidationError):
+        propose(request, callback_key=KEY, now=NOW, rationale="x")
 
 
 def test_expired_request_is_refused() -> None:
