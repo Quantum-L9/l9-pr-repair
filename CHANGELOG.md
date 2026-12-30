@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The router shim pins LLM-Router at its commit of 2026-12-30. The previous pin sent
+  repairs to models that OpenRouter no longer offers, and needed a GitHub Packages login
+  to install. The shim now needs Node.js 22.12 or later, as the router does. The LLM lane
+  stays off by default.
+
 ## 0.5.0 - 2026-12-23
 
 The first tag that contains the bounded proposer. Nothing is enabled by

@@ -9,7 +9,7 @@
     "setup": "bash ./setup.sh"
   },
   "dependencies": {
-    "@quantum-l9/llm-router": "github:Quantum-L9/LLM-Router#8947df5c4e46b2d47a50452c4c7c112d5de16852"
+    "@quantum-l9/llm-router": "github:Quantum-L9/LLM-Router#387729aed438ea668f5dafd5da55fdc3376c2436"
   },
-  "engines": { "node": ">=20" }
+  "engines": { "node": "^22.12.0 || ^24.0.0 || >=26.0.0" }
 }
